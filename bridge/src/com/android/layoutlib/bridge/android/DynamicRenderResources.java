@@ -31,7 +31,6 @@ import com.android.tools.layoutlib.annotations.VisibleForTesting;
 import android.app.WallpaperColors;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.util.Pair;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -195,17 +194,17 @@ public class DynamicRenderResources extends RenderResources {
      * in {@link ThemeOverlayController#getOverlay}
      */
     private static void extractDynamicColors(Map<String, Integer> colorMap, ColorScheme lightScheme,
-            ColorScheme darkScheme, List<Pair<String, DynamicColor>> colors, Boolean isFixed) {
-        colors.forEach(p -> {
-            String prefix = "system_" + p.first;
+            ColorScheme darkScheme, Map<String, DynamicColor> colors, Boolean isFixed) {
+        colors.forEach((name, color) -> {
+            String prefix = "system_" + name;
 
             if (isFixed) {
-                colorMap.put(prefix, p.second.getArgb(lightScheme.getMaterialScheme()));
+                colorMap.put(prefix, color.getArgb(lightScheme.getMaterialScheme()));
                 return;
             }
 
-            colorMap.put(prefix + "_light", p.second.getArgb(lightScheme.getMaterialScheme()));
-            colorMap.put(prefix + "_dark", p.second.getArgb(darkScheme.getMaterialScheme()));
+            colorMap.put(prefix + "_light", color.getArgb(lightScheme.getMaterialScheme()));
+            colorMap.put(prefix + "_dark", color.getArgb(darkScheme.getMaterialScheme()));
         });
     }
 
