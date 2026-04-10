@@ -177,9 +177,6 @@ public class DynamicRenderResources extends RenderResources {
             // Themed Colors
             extractDynamicColors(dynamicColorMap, lightScheme, darkScheme,
                     DynamicColors.getAllDynamicColorsMapped(), false);
-            // Fixed Colors
-            extractDynamicColors(dynamicColorMap, lightScheme, darkScheme,
-                    DynamicColors.getFixedColorsMapped(), true);
             // Custom Colors
             extractDynamicColors(dynamicColorMap, lightScheme, darkScheme,
                     DynamicColors.getCustomColorsMapped(), false);
