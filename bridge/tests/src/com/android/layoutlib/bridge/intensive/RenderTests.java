@@ -2031,8 +2031,7 @@ public class RenderTests extends RenderTestBase {
         params.setFlag(RenderParamsFlags.FLAG_KEY_ADAPTIVE_ICON_MASK_PATH,
                 "M50 0C77.6 0 100 22.4 100 50C100 77.6 77.6 100 50 100C22.4 100 0 77.6 0 50C0 " +
                         "22.4 22.4 0 50 0Z");
-        params.setFlag(RenderParamsFlags.FLAG_KEY_WALLPAPER_PATH,
-                "/com/android/layoutlib/testdata/wallpaper1.webp");
+        params.setFlag(RenderParamsFlags.FLAG_KEY_WALLPAPER_PATH, "RED");
         params.setFlag(RenderParamsFlags.FLAG_KEY_USE_THEMED_ICON, true);
         renderAndVerify(params, "adaptive_icon_dynamic_orange.png");
 
@@ -2045,8 +2044,7 @@ public class RenderTests extends RenderTestBase {
         params.setFlag(RenderParamsFlags.FLAG_KEY_ADAPTIVE_ICON_MASK_PATH,
                 "M50 0C77.6 0 100 22.4 100 50C100 77.6 77.6 100 50 100C22.4 100 0 77.6 0 50C0 " +
                         "22.4 22.4 0 50 0Z");
-        params.setFlag(RenderParamsFlags.FLAG_KEY_WALLPAPER_PATH,
-                "/com/android/layoutlib/testdata/wallpaper2.webp");
+        params.setFlag(RenderParamsFlags.FLAG_KEY_WALLPAPER_PATH, "GREEN");
         params.setFlag(RenderParamsFlags.FLAG_KEY_USE_THEMED_ICON, true);
         renderAndVerify(params, "adaptive_icon_dynamic_green.png");
 
@@ -2059,8 +2057,7 @@ public class RenderTests extends RenderTestBase {
         params.setFlag(RenderParamsFlags.FLAG_KEY_ADAPTIVE_ICON_MASK_PATH,
                 "M50 0C77.6 0 100 22.4 100 50C100 77.6 77.6 100 50 100C22.4 100 0 77.6 0 50C0 " +
                         "22.4 22.4 0 50 0Z");
-        params.setFlag(RenderParamsFlags.FLAG_KEY_WALLPAPER_PATH,
-                "/com/android/layoutlib/testdata/wallpaper2.webp");
+        params.setFlag(RenderParamsFlags.FLAG_KEY_WALLPAPER_PATH, "GREEN");
         params.setFlag(RenderParamsFlags.FLAG_KEY_USE_THEMED_ICON, false);
         renderAndVerify(params, "adaptive_icon_circle.png");
     }
@@ -2105,8 +2102,7 @@ public class RenderTests extends RenderTestBase {
         params.setFlag(RenderParamsFlags.FLAG_KEY_ADAPTIVE_ICON_MASK_PATH,
                 "M50 0C77.6 0 100 22.4 100 50C100 77.6 77.6 100 50 100C22.4 100 0 77.6 0 50C0 " +
                         "22.4 22.4 0 50 0Z");
-        params.setFlag(RenderParamsFlags.FLAG_KEY_WALLPAPER_PATH,
-                "/com/android/layoutlib/testdata/wallpaper1.webp");
+        params.setFlag(RenderParamsFlags.FLAG_KEY_WALLPAPER_PATH, "RED");
         params.setFlag(RenderParamsFlags.FLAG_KEY_USE_THEMED_ICON, true);
         params.setFlag(RenderParamsFlags.FLAG_KEY_FORCE_MONOCHROME_ICON, true);
         renderAndVerify(params, "adaptive_no_monochrome_orange.png");
@@ -2120,8 +2116,7 @@ public class RenderTests extends RenderTestBase {
         params.setFlag(RenderParamsFlags.FLAG_KEY_ADAPTIVE_ICON_MASK_PATH,
                 "M50 0C77.6 0 100 22.4 100 50C100 77.6 77.6 100 50 100C22.4 100 0 77.6 0 50C0 " +
                         "22.4 22.4 0 50 0Z");
-        params.setFlag(RenderParamsFlags.FLAG_KEY_WALLPAPER_PATH,
-                "/com/android/layoutlib/testdata/wallpaper2.webp");
+        params.setFlag(RenderParamsFlags.FLAG_KEY_WALLPAPER_PATH, "GREEN");
         params.setFlag(RenderParamsFlags.FLAG_KEY_USE_THEMED_ICON, true);
         params.setFlag(RenderParamsFlags.FLAG_KEY_FORCE_MONOCHROME_ICON, true);
         renderAndVerify(params, "adaptive_no_monochrome_green.png");
@@ -2135,8 +2130,7 @@ public class RenderTests extends RenderTestBase {
         params.setFlag(RenderParamsFlags.FLAG_KEY_ADAPTIVE_ICON_MASK_PATH,
                 "M50 0C77.6 0 100 22.4 100 50C100 77.6 77.6 100 50 100C22.4 100 0 77.6 0 50C0 " +
                         "22.4 22.4 0 50 0Z");
-        params.setFlag(RenderParamsFlags.FLAG_KEY_WALLPAPER_PATH,
-                "/com/android/layoutlib/testdata/wallpaper2.webp");
+        params.setFlag(RenderParamsFlags.FLAG_KEY_WALLPAPER_PATH, "GREEN");
         params.setFlag(RenderParamsFlags.FLAG_KEY_USE_THEMED_ICON, false);
         params.setFlag(RenderParamsFlags.FLAG_KEY_FORCE_MONOCHROME_ICON, true);
         renderAndVerify(params, "adaptive_icon_circle.png");
@@ -2150,8 +2144,7 @@ public class RenderTests extends RenderTestBase {
         params.setFlag(RenderParamsFlags.FLAG_KEY_ADAPTIVE_ICON_MASK_PATH,
                 "M50 0C77.6 0 100 22.4 100 50C100 77.6 77.6 100 50 100C22.4 100 0 77.6 0 50C0 " +
                         "22.4 22.4 0 50 0Z");
-        params.setFlag(RenderParamsFlags.FLAG_KEY_WALLPAPER_PATH,
-                "/com/android/layoutlib/testdata/wallpaper2.webp");
+        params.setFlag(RenderParamsFlags.FLAG_KEY_WALLPAPER_PATH, "GREEN");
         params.setFlag(RenderParamsFlags.FLAG_KEY_USE_THEMED_ICON, true);
         params.setFlag(RenderParamsFlags.FLAG_KEY_FORCE_MONOCHROME_ICON, false);
         renderAndVerify(params, "adaptive_icon_circle.png");

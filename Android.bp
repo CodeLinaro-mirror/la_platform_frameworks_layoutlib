@@ -40,7 +40,6 @@ java_genrule_host {
         ":framework-all{.jar}",
         ":ext{.jar}",
         ":iconloader_base{.jar}",
-        ":monet{.jar}",
     ],
     cmd: "rm -f $(out) && $(location layoutlib_create) --create-stub $(out) $(in)",
 }

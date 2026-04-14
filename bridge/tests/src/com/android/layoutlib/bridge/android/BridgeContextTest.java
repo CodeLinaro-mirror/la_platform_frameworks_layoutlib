@@ -188,13 +188,11 @@ public class BridgeContextTest extends RenderTestBase {
         try {
             assertEquals(-13684683, context.getResources().getColor(android.R.color.system_neutral1_800, null));
 
-            ((DynamicRenderResources) context.getRenderResources()).setWallpaper(
-                    "/com/android/layoutlib/testdata/wallpaper1.webp");
+            ((DynamicRenderResources) context.getRenderResources()).setWallpaper("RED");
             assertEquals(-13160916, context.getResources().getColor(android.R.color.system_neutral1_800, null));
 
-            ((DynamicRenderResources) context.getRenderResources()).setWallpaper(
-                    "/com/android/layoutlib/testdata/wallpaper2.webp");
-            assertEquals(-13815505, context.getResources().getColor(android.R.color.system_neutral1_800, null));
+            ((DynamicRenderResources) context.getRenderResources()).setWallpaper("GREEN");
+            assertEquals(-13684437, context.getResources().getColor(android.R.color.system_neutral1_800, null));
         } finally {
             context.disposeResources();
         }
