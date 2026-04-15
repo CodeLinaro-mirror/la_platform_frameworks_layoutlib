@@ -43,6 +43,8 @@ public class TestAssetRepository extends AssetRepository {
     public TestAssetRepository(@NonNull String assetPath) {
         if (assetPath.endsWith(".jar")) {
             mAssetPath = "jar:" + assetPath + "!/";
+        } else if (assetPath.endsWith(".apk")) {
+            mAssetPath = "apk:" + assetPath + "!/assets/";
         } else {
             mAssetPath = assetPath;
         }
@@ -50,7 +52,7 @@ public class TestAssetRepository extends AssetRepository {
 
     private InputStream open(String path) throws FileNotFoundException {
         try {
-            if (path.startsWith("jar:")) {
+            if (path.startsWith("jar:") || path.startsWith("apk:")) {
                 int index = path.indexOf("!/");
                 if (index != -1) {
                     String jarPath = path.substring(4, index);
@@ -97,7 +99,7 @@ public class TestAssetRepository extends AssetRepository {
 
     @Override
     public boolean isFileResource(String path) {
-        if (path.startsWith("jar:")) {
+        if (path.startsWith("jar:") || path.startsWith("apk:")) {
             int index = path.indexOf("!/");
             if (index != -1) {
                 String jarPath = path.substring(4, index);

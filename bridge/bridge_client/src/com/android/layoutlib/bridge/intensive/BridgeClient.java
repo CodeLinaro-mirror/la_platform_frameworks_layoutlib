@@ -28,11 +28,12 @@ import com.android.layoutlib.bridge.android.RenderParamsFlags;
 import com.android.layoutlib.bridge.intensive.setup.ConfigGenerator;
 import com.android.layoutlib.bridge.intensive.setup.LayoutPullParser;
 import com.android.layoutlib.bridge.intensive.setup.LayoutlibBridgeClientCallback;
+import com.android.layoutlib.bridge.intensive.util.ApkResourceIdManager;
+import com.android.layoutlib.bridge.intensive.util.ApkResourceRepository;
 import com.android.layoutlib.bridge.intensive.util.ImageUtils;
 import com.android.layoutlib.bridge.intensive.util.ModuleClassLoader;
 import com.android.layoutlib.bridge.intensive.util.SessionParamsBuilder;
 import com.android.layoutlib.bridge.intensive.util.TestAssetRepository;
-import com.android.resources.aar.AarSourceResourceRepository;
 import com.android.resources.aar.FrameworkResourceRepository;
 import com.android.utils.ILogger;
 
@@ -53,6 +54,7 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import com.google.android.collect.Lists;
@@ -163,7 +165,8 @@ public abstract class BridgeClient {
             }
         }
     };
-    protected ClassLoader mDefaultClassLoader;
+    protected ModuleClassLoader mDefaultClassLoader;
+    protected ApkResourceIdManager mIdManager;
     private String mPackageName;
     private String mThemeName;
 
@@ -491,8 +494,9 @@ public abstract class BridgeClient {
     private void initProjectResources() {
         String TEST_RESOURCE_FOLDER = getAppTestRes();
         File res = new File(TEST_RESOURCE_FOLDER);
-        sProjectResources = AarSourceResourceRepository.create(res.getAbsoluteFile().toPath(),
-                "Application");
+        mIdManager = new ApkResourceIdManager(getLogger());
+        mIdManager.loadApkResources(res.getAbsolutePath());
+        sProjectResources = new ApkResourceRepository(res.getAbsolutePath(), mIdManager::findById);
     }
 
     @NonNull
@@ -586,10 +590,14 @@ public abstract class BridgeClient {
 
     @Before
     public void beforeTestCase() {
+        initClassLoader();
+        sRenderMessages.clear();
+    }
+
+    protected void initClassLoader() {
         // Default class loader with access to the app classes
         mDefaultClassLoader = new ModuleClassLoader(getAppClassesLocation(),
                 getClass().getClassLoader());
-        sRenderMessages.clear();
     }
 
     @NonNull
@@ -641,8 +649,8 @@ public abstract class BridgeClient {
         }
         // Create LayoutLibCallback.
         LayoutlibBridgeClientCallback layoutLibCallback =
-                new LayoutlibBridgeClientCallback(getLogger(), mDefaultClassLoader, mPackageName);
-        layoutLibCallback.initResources();
+                new LayoutlibBridgeClientCallback(mDefaultClassLoader, mPackageName,
+                        mIdManager);
         // TODO: Set up action bar handler properly to test menu rendering.
         // Create session params.
         return getSessionParamsBuilder()

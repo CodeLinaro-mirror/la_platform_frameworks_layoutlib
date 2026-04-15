@@ -19,5 +19,8 @@
     <orderEntry type="module" module-name="common" />
     <orderEntry type="library" name="resource-repository-prebuilt" level="project" />
     <orderEntry type="library" name="environment-services-prebuilt" level="project" />
+    <orderEntry type="library" name="layoutlib-apkanalyzer-prebuilt" level="project" />
+    <orderEntry type="library" name="layoutlib-apkparser-prebuilt" level="project" />
+    <orderEntry type="library" name="ow2-asm" level="project" />
   </component>
 </module>

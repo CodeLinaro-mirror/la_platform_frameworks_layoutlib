@@ -1,0 +1,9 @@
+<component name="libraryTable">
+  <library name="layoutlib-apkparser-prebuilt">
+    <CLASSES>
+      <root url="jar://$PROJECT_DIR$/../../prebuilts/misc/common/layoutlib-apkparser/apkparser-prebuilt.jar!/" />
+    </CLASSES>
+    <JAVADOC />
+    <SOURCES />
+  </library>
+</component>
