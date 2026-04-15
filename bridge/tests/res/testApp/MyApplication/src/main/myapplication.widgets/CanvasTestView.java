@@ -16,7 +16,6 @@
 
 package com.android.layoutlib.test.myapplication.widgets;
 
-import android.annotation.Nullable;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.util.AttributeSet;
@@ -27,11 +26,11 @@ public class CanvasTestView extends ImageView {
         super(context);
     }
 
-    public CanvasTestView(Context context, @Nullable AttributeSet attrs) {
+    public CanvasTestView(Context context, AttributeSet attrs) {
         super(context, attrs);
     }
 
-    public CanvasTestView(Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
+    public CanvasTestView(Context context, AttributeSet attrs, int defStyleAttr) {
         super(context, attrs, defStyleAttr);
     }
 
