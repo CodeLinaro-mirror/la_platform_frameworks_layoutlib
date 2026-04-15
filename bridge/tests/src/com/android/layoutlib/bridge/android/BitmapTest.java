@@ -91,8 +91,7 @@ public class BitmapTest extends RenderTestBase {
         LayoutPullParser parser = LayoutPullParser.createFromPath("/empty.xml");
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
                 .setCallback(layoutLibCallback)

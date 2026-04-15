@@ -240,7 +240,7 @@ public class AccessibilityValidatorTests extends RenderTestBase {
         };
         // Callback when CustomViewBuilderAndroid fails.
         LayoutLibTestCallback testCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader) {
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager) {
                     @Override
                     public Class<?> findClass(String name) throws ClassNotFoundException {
                         if (name.contains("ImageView")) {
@@ -329,7 +329,7 @@ public class AccessibilityValidatorTests extends RenderTestBase {
         render(
                 fileName,
                 verifier,
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader));
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager));
     }
 
     private void render(
@@ -342,7 +342,6 @@ public class AccessibilityValidatorTests extends RenderTestBase {
         LayoutValidator.setObtainCharacterLocations(true);
 
         LayoutPullParser parser = createParserFromPath(fileName);
-        layoutLibCallback.initResources();
         SessionParamsBuilder params = getSessionParamsBuilder()
                 .setParser(parser)
                 .setConfigGenerator(ConfigGenerator.NEXUS_5)

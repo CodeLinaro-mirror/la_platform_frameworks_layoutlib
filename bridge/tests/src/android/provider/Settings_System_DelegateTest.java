@@ -61,7 +61,7 @@ public class Settings_System_DelegateTest extends RenderTestBase {
         LayoutPullParser parser = LayoutPullParser.createFromPath("/empty.xml");
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params =
                 getSessionParamsBuilder().setParser(parser).setCallback(layoutLibCallback).setTheme(
                         "Theme.Material", false).build();

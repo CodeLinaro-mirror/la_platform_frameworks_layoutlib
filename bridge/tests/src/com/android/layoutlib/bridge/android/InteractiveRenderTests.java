@@ -66,9 +66,8 @@ public class InteractiveRenderTests extends InteractiveTestBase {
         LayoutPullParser parser = LayoutPullParser.createFromString(layoutStr);
 
         LayoutlibBridgeClientCallback layoutLibCallback =
-                new LayoutlibBridgeClientCallback(getLogger(), mDefaultClassLoader,
-                        "com.android.layoutlib.test.myapplication");
-        layoutLibCallback.initResources();
+                new LayoutlibBridgeClientCallback(mDefaultClassLoader,
+                        "com.android.layoutlib.test.myapplication", mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)

@@ -71,8 +71,7 @@ public class BridgeContextTest extends RenderTestBase {
         LayoutPullParser parser = LayoutPullParser.createFromPath("/empty.xml");
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
                 .setCallback(layoutLibCallback)
@@ -118,8 +117,7 @@ public class BridgeContextTest extends RenderTestBase {
         LayoutPullParser parser = LayoutPullParser.createFromPath("/empty.xml");
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
                 .setCallback(layoutLibCallback)
@@ -151,8 +149,7 @@ public class BridgeContextTest extends RenderTestBase {
     public void noExceptionForCustomService() throws ClassNotFoundException {
         LayoutPullParser parser = LayoutPullParser.createFromPath("/empty.xml");
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
                 .setCallback(layoutLibCallback)
@@ -172,8 +169,7 @@ public class BridgeContextTest extends RenderTestBase {
     public void dynamicTheming() throws ClassNotFoundException {
         LayoutPullParser parser = LayoutPullParser.createFromPath("/empty.xml");
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
                 .setCallback(layoutLibCallback)
@@ -202,8 +198,7 @@ public class BridgeContextTest extends RenderTestBase {
     public void noCrashInPowerManager() throws ClassNotFoundException {
         LayoutPullParser parser = LayoutPullParser.createFromPath("/empty.xml");
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder().setParser(parser).setCallback(layoutLibCallback).setTheme(
                 "Theme.Material", false).build();
         DisplayMetrics metrics = new DisplayMetrics();
@@ -226,8 +221,7 @@ public class BridgeContextTest extends RenderTestBase {
         LayoutPullParser parser = LayoutPullParser.createFromPath("/empty.xml");
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(RenderTestBase.getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder()
                 .setConfigGenerator(ConfigGenerator.NEXUS_4)
                 .setParser(parser)
@@ -281,8 +275,7 @@ public class BridgeContextTest extends RenderTestBase {
     public void testWindowMetrics() throws ClassNotFoundException {
         LayoutPullParser parser = LayoutPullParser.createFromPath("/empty.xml");
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder().setParser(parser).setCallback(layoutLibCallback).setTheme(
                 "Theme.Material", false).build();
         DisplayMetrics metrics = new DisplayMetrics();

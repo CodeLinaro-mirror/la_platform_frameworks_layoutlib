@@ -20,12 +20,12 @@ import org.jetbrains.annotations.NotNull;
 import org.junit.Before;
 
 import java.util.Locale;
+import java.util.Map;
 
 import com.android.layoutlib.bridge.intensive.BridgeClient;
 
 public class RenderTestBase extends BridgeClient {
-    private static final String RESOURCE_JAR_PROPERTY = "test_res.jar";
-    private static final String ASSET_JAR_PROPERTY = "test_asset.jar";
+    private static final String TEST_APP_APK_PROPERTY = "test_app.apk";
     private static final String S_PACKAGE_NAME = "com.android.layoutlib.test.myapplication";
 
     public String getAppTestDir() {
@@ -33,12 +33,12 @@ public class RenderTestBase extends BridgeClient {
     }
 
     public String getAppTestRes() {
-        String appTestRes = System.getProperty(RESOURCE_JAR_PROPERTY);
+        String appTestRes = System.getProperty(TEST_APP_APK_PROPERTY);
         if (appTestRes == null) {
             // Fallback for IDE execution where system properties might not be set.
             // Attempts to locate the jar in the standard build output structure relative to platform res dir.
             appTestRes = getTestBuildOutput() +
-                    "/layoutlib-test-res/linux_glibc_common/gen/layoutlib-test-res.jar";
+                    "/LayoutlibTestApplication/android_common/LayoutlibTestApplication.apk";
         }
         return appTestRes;
     }
@@ -48,13 +48,7 @@ public class RenderTestBase extends BridgeClient {
     }
 
     public String getAppTestAsset() {
-        String appTestAsset = System.getProperty(ASSET_JAR_PROPERTY);
-        if (appTestAsset == null) {
-            // Fallback for IDE execution where system properties might not be set.
-            appTestAsset = getTestBuildOutput() + "layoutlib-test-asset/linux_glibc_common/gen" +
-                    "/layoutlib-test-asset.jar";
-        }
-        return appTestAsset;
+        return getAppTestRes();
     }
 
     public String getAppClassesLocation() {
@@ -79,9 +73,11 @@ public class RenderTestBase extends BridgeClient {
                 "/../../../../../soong/.intermediates/frameworks/layoutlib/bridge/tests/";
     }
 
-    @Before
-    public void initPackageName() {
+    @Override
+    protected void initClassLoader() {
+        super.initClassLoader();
         setPackageName(S_PACKAGE_NAME);
+        Map<String, byte[]> rClassesBytes = mIdManager.generateRClassesBytes(S_PACKAGE_NAME);
+        mDefaultClassLoader.setRClasses(rClassesBytes);
     }
-
 }

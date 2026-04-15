@@ -17,22 +17,6 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-java_genrule_host {
-    name: "layoutlib-test-res",
-    srcs: ["res/testApp/MyApplication/src/main/res/**/*"],
-    out: ["layoutlib-test-res.jar"],
-    tools: ["soong_zip"],
-    cmd: "$(location soong_zip) -o $(out) -C frameworks/layoutlib/bridge/tests/res/testApp/MyApplication/src/main -D frameworks/layoutlib/bridge/tests/res/testApp/MyApplication/src/main/res",
-}
-
-java_genrule_host {
-    name: "layoutlib-test-asset",
-    srcs: ["res/testApp/MyApplication/src/main/assets/**/*"],
-    out: ["layoutlib-test-asset.jar"],
-    tools: ["soong_zip"],
-    cmd: "$(location soong_zip) -o $(out) -C frameworks/layoutlib/bridge/tests/res/testApp/MyApplication/src/main/assets -D frameworks/layoutlib/bridge/tests/res/testApp/MyApplication/src/main/assets",
-}
-
 java_test_host {
     name: "layoutlib-tests",
 
@@ -59,12 +43,32 @@ java_test_host {
 
     required: ["layoutlib_jni"],
 
-    data: [
-        ":layoutlib-test-res",
-        ":layoutlib-test-asset",
+    device_common_data: [
+        ":LayoutlibTestApplication",
     ],
 
     dist: {
         targets: ["layoutlib-tests"],
+    },
+}
+
+android_test_helper_app {
+    name: "LayoutlibTestApplication",
+    srcs: ["res/testApp/MyApplication/src/main/**/*.java"],
+    resource_dirs: ["res/testApp/MyApplication/src/main/res"],
+    asset_dirs: ["res/testApp/MyApplication/src/main/assets"],
+    manifest: "res/testApp/MyApplication/src/main/AndroidManifest.xml",
+    sdk_version: "36",
+    min_sdk_version: "26",
+    java_version: "11",
+    aaptflags: [
+        "--version-code",
+        "1",
+        "--version-name",
+        "1.0",
+        "--debug-mode",
+    ],
+    optimize: {
+        enabled: false,
     },
 }
