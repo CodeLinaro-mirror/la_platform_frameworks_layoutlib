@@ -298,4 +298,71 @@ public class BridgeContextTest extends RenderTestBase {
             context.disposeResources();
         }
     }
+
+    @Test
+    public void testStubbedServices() {
+        LayoutPullParser parser = LayoutPullParser.createFromPath("/empty.xml");
+        LayoutLibTestCallback layoutLibCallback =
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
+        SessionParams params = getSessionParamsBuilder()
+                .setParser(parser)
+                .setCallback(layoutLibCallback)
+                .setTheme("Theme.Material", false)
+                .build();
+        DisplayMetrics metrics = new DisplayMetrics();
+        Configuration configuration = RenderAction.getConfiguration(params);
+        BridgeContext context = new BridgeContext(params.getProjectKey(), metrics,
+                params.getResources(),
+                params.getAssets(), params.getLayoutlibCallback(), configuration,
+                params.getTargetSdkVersion(), params.isRtlSupported());
+
+        assertNotNull(context.getSystemService(Context.TEXT_SERVICES_MANAGER_SERVICE));
+        assertNotNull(context.getSystemService(Context.WINDOW_SERVICE));
+        assertNotNull(context.getSystemService(Context.POWER_SERVICE));
+        assertNotNull(context.getSystemService(Context.DISPLAY_SERVICE));
+        assertNotNull(context.getSystemService(Context.AUTOFILL_SERVICE));
+        assertNotNull(context.getSystemService(Context.CLIPBOARD_SERVICE));
+        assertNotNull(context.getSystemService(Context.USER_SERVICE));
+        assertNotNull(context.getSystemService(Context.ACTIVITY_SERVICE));
+        assertNotNull(context.getSystemService(Context.CONNECTIVITY_SERVICE));
+        assertNotNull(context.getSystemService(Context.AUDIO_SERVICE));
+        assertNotNull(context.getSystemService(Context.INPUT_SERVICE));
+        assertNotNull(context.getSystemService(Context.VIBRATOR_SERVICE));
+        assertNotNull(context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE));
+        assertNotNull(context.getSystemService(Context.SENSOR_SERVICE));
+        assertNotNull(context.getSystemService(Context.APP_OPS_SERVICE));
+        assertNotNull(context.getSystemService(Context.UI_MODE_SERVICE));
+        assertNotNull(context.getSystemService(Context.SELECTION_TOOLBAR_SERVICE));
+    }
+
+    @Test
+    public void testForcedAnimationFlags() {
+        // Setup
+        LayoutPullParser parser = LayoutPullParser.createFromPath("/empty.xml");
+        LayoutLibTestCallback layoutLibCallback =
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
+        SessionParams params = getSessionParamsBuilder()
+                .setParser(parser)
+                .setCallback(layoutLibCallback)
+                .setTheme("Theme.Material", false)
+                .build();
+        DisplayMetrics metrics = new DisplayMetrics();
+        Configuration configuration = RenderAction.getConfiguration(params);
+        BridgeContext context = new BridgeContext(params.getProjectKey(), metrics,
+                params.getResources(),
+                params.getAssets(), params.getLayoutlibCallback(), configuration,
+                params.getTargetSdkVersion(), params.isRtlSupported());
+        context.initResources(params.getAssets());
+
+            int[] attrs = new int[] {
+                    android.R.attr.animateLayoutChanges,
+                    android.R.attr.animateFirstView
+            };
+        try (TypedArray array = context.internalObtainStyledAttributes(null, attrs, 0, 0)) {
+            assertFalse(array.getBoolean(0, true));
+            assertFalse(array.getBoolean(1, true));
+        } finally {
+            context.disposeResources();
+        }
+    }
 }

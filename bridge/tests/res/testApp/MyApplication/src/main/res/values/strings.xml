@@ -4,6 +4,10 @@
     <string name="app_name">My Application</string>
     <string name="hello_world">Hello world!</string>
     <string name="action_settings">Settings</string>
+    <plurals name="test_plurals">
+        <item quantity="one">one item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
     <string name="large_text">
         "Material is the metaphor.\n\n"
 

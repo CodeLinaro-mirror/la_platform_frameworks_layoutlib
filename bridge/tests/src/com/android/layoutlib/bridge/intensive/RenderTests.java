@@ -57,8 +57,10 @@ import android.content.res.Resources_Delegate;
 import android.graphics.Color;
 import android.util.DisplayMetrics;
 import android.util.StateSet;
+import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.NumberPicker;
 
 import java.awt.BasicStroke;
 import java.awt.Graphics2D;
@@ -2414,5 +2416,67 @@ public class RenderTests extends RenderTestBase {
         } finally {
             session.dispose();
         }
+    }
+
+    @Test
+    public void testPlurals() {
+        // Setup
+        LayoutPullParser parser = LayoutPullParser.createFromPath("/empty.xml");
+        LayoutLibTestCallback layoutLibCallback =
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
+        SessionParams params = getSessionParamsBuilder()
+                .setConfigGenerator(ConfigGenerator.NEXUS_5)
+                .setParser(parser)
+                .setCallback(layoutLibCallback)
+                .build();
+        AssetManager assetManager = AssetManager.getSystem();
+        DisplayMetrics metrics = new DisplayMetrics();
+        Configuration configuration = RenderAction.getConfiguration(params);
+        BridgeContext context = new BridgeContext(params.getProjectKey(), metrics,
+                params.getResources(),
+                params.getAssets(), params.getLayoutlibCallback(), configuration,
+                params.getTargetSdkVersion(), params.isRtlSupported());
+        Resources resources = Resources_Delegate.initSystem(context, assetManager, metrics,
+                configuration, params.getLayoutlibCallback());
+
+        int id = Resources_Delegate.getLayoutlibCallback(resources).getOrGenerateResourceId(
+                new ResourceReference(ResourceNamespace.RES_AUTO, ResourceType.PLURALS,
+                        "test_plurals"));
+
+        assertEquals("one item", resources.getQuantityString(id, 1));
+        assertEquals("2 items", resources.getQuantityString(id, 2, 2));
+        assertEquals("5 items", resources.getQuantityString(id, 5, 5));
+
+        context.disposeResources();
+    }
+
+    @Test
+    public void testNumberPicker() {
+        // Create the layout pull parser.
+        LayoutPullParser parser = LayoutPullParser.createFromString("""
+                <NumberPicker xmlns:android="http://schemas.android.com/apk/res/android"
+                              xmlns:tools="http://schemas.android.com/tools"
+                              android:layout_width="wrap_content"
+                              android:layout_height="wrap_content"
+                              tools:minValue="10"
+                              tools:maxValue="50" />
+                """);
+        // Create LayoutLibCallback.
+        LayoutLibTestCallback layoutLibCallback =
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
+
+        SessionParams params = getSessionParamsBuilder()
+                .setParser(parser)
+                .setCallback(layoutLibCallback)
+                .setTheme("Theme.Material.Light.NoActionBar.Fullscreen", false)
+                .build();
+
+        render(sBridge, params, -1, session -> {
+            View view = (View) session.getRootViews().getFirst().getViewObject();
+            assertTrue(view instanceof NumberPicker);
+            NumberPicker numberPicker = (NumberPicker) view;
+            assertEquals(10, numberPicker.getMinValue());
+            assertEquals(50, numberPicker.getMaxValue());
+        });
     }
 }

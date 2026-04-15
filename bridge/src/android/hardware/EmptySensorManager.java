@@ -28,7 +28,7 @@ public class EmptySensorManager extends SensorManager {
     private static EmptySensorManager sInstance;
 
     public static EmptySensorManager getInstance() {
-        if (sInstance != null) {
+        if (sInstance == null) {
             sInstance = new EmptySensorManager();
         }
         return sInstance;

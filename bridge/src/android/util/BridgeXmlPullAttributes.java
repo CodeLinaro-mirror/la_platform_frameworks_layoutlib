@@ -178,7 +178,7 @@ public class BridgeXmlPullAttributes extends XmlPullAttributes implements Resolv
         try {
             return XmlUtils.convertValueToInt(value, defaultValue);
         } catch (NumberFormatException e) {
-            // This is probably an enum
+            // This is probably an enum or a flag
             Map<String, Integer> enumValues = null;
             if (BridgeConstants.NS_RESOURCES.equals(namespace)) {
                 enumValues = mFrameworkEnumValueSupplier.apply(attribute);
@@ -189,9 +189,22 @@ public class BridgeXmlPullAttributes extends XmlPullAttributes implements Resolv
                 }
             }
 
-            Integer enumValue = enumValues != null ? enumValues.get(value) : null;
-            if (enumValue != null) {
-                return enumValue;
+            if (enumValues != null && !enumValues.isEmpty()) {
+                int result = 0;
+                boolean found = false;
+
+                // Split the value in case it is a mix of several flags.
+                String[] keywords = value.split("\\|");
+                for (String keyword : keywords) {
+                    Integer i = enumValues.get(keyword.trim());
+                    if (i != null) {
+                        result |= i;
+                        found = true;
+                    }
+                }
+                if (found) {
+                    return result;
+                }
             }
 
             // We weren't able to find the enum int value
