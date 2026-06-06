@@ -86,7 +86,7 @@ public class BridgeXmlPullAttributesTest {
                 return ImmutableMap.of();
             },
             (ns, attrName) -> {
-                if ("my_custom_attr".equals(attrName)) {
+                if ("my_custom_attr".equals(attrName) || "my_custom_flag".equals(attrName)) {
                     return ImmutableMap.of(
                             "a", 1,
                             "b", 2
@@ -132,6 +132,20 @@ public class BridgeXmlPullAttributesTest {
         // Test non existing project attribute
         assertEquals(500, attributes.getAttributeIntValue(BridgeConstants.NS_APP_RES_AUTO,
                 "my_other_attr", 500));
+    }
+
+    @Test
+    public void testGetAttributeIntValueForFlags() {
+        // Test project defined flag attribute
+        when(parser.getAttributeValue(BridgeConstants.NS_APP_RES_AUTO, "my_custom_flag"))
+                .thenReturn("a|b", "a|b");
+        when(parser.getAttributeName(2)).thenReturn("my_custom_flag");
+        when(parser.getAttributeNamespace(2)).thenReturn(BridgeConstants.NS_APP_RES_AUTO);
+
+        // 'a' is 1, 'b' is 2, so 'a|b' should be 3
+        assertEquals(3, attributes.getAttributeIntValue(BridgeConstants.NS_APP_RES_AUTO,
+                "my_custom_flag", 500));
+        assertEquals(3, attributes.getAttributeIntValue(2, 500));
     }
 
     @Test

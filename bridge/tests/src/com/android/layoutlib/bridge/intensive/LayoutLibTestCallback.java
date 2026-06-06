@@ -16,13 +16,14 @@
 
 package com.android.layoutlib.bridge.intensive;
 
-import com.android.utils.ILogger;
+import com.android.layoutlib.bridge.intensive.util.ApkResourceIdManager;
 import com.android.layoutlib.bridge.intensive.setup.LayoutlibBridgeClientCallback;
 
 public class LayoutLibTestCallback extends LayoutlibBridgeClientCallback {
     private static final String S_PACKAGE_NAME = "com.android.layoutlib.test.myapplication";
 
-    public LayoutLibTestCallback(ILogger logger, ClassLoader classLoader) {
-        super(logger, classLoader, S_PACKAGE_NAME);
+    public LayoutLibTestCallback(ClassLoader classLoader,
+            ApkResourceIdManager idManager) {
+        super(classLoader, S_PACKAGE_NAME, idManager);
     }
 }

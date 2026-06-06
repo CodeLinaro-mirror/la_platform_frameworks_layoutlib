@@ -16,4 +16,4 @@
 
 <nine-patch
     xmlns:android="http://schemas.android.com/apk/res/android"
-    android:src="@drawable/uncompiled_ninepatch" />
+    android:src="@drawable/ninepatch" />

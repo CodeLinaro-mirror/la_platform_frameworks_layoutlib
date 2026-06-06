@@ -16,16 +16,16 @@
 
 package com.android.layoutlib.bridge.android;
 
+import org.jetbrains.annotations.NotNull;
 import org.junit.Before;
 
-import java.io.File;
-import java.net.URL;
 import java.util.Locale;
+import java.util.Map;
 
 import com.android.layoutlib.bridge.intensive.BridgeClient;
 
 public class RenderTestBase extends BridgeClient {
-    private static final String RESOURCE_DIR_PROPERTY = "test_res.dir";
+    private static final String TEST_APP_APK_PROPERTY = "test_app.apk";
     private static final String S_PACKAGE_NAME = "com.android.layoutlib.test.myapplication";
 
     public String getAppTestDir() {
@@ -33,7 +33,14 @@ public class RenderTestBase extends BridgeClient {
     }
 
     public String getAppTestRes() {
-        return getBaseResourceDir() + "/" + getAppTestDir() + "/src/main/res";
+        String appTestRes = System.getProperty(TEST_APP_APK_PROPERTY);
+        if (appTestRes == null) {
+            // Fallback for IDE execution where system properties might not be set.
+            // Attempts to locate the jar in the standard build output structure relative to platform res dir.
+            appTestRes = getTestBuildOutput() +
+                    "/LayoutlibTestApplication/android_common/LayoutlibTestApplication.apk";
+        }
+        return appTestRes;
     }
 
     public String getAppResources() {
@@ -41,12 +48,12 @@ public class RenderTestBase extends BridgeClient {
     }
 
     public String getAppTestAsset() {
-        return getBaseResourceDir() + "/" + getAppTestDir() + "/src/main/assets/";
+        return getAppTestRes();
     }
 
     public String getAppClassesLocation() {
-        return getAppTestDir()
-                + "/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/";
+        return getAppTestDir() +
+                "/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes/";
     }
 
     public String getAppGoldenDir() {
@@ -60,24 +67,17 @@ public class RenderTestBase extends BridgeClient {
         return goldenImagePath;
     }
 
-    private static String getBaseResourceDir() {
-        String resourceDir = System.getProperty(RESOURCE_DIR_PROPERTY);
-        if (resourceDir != null && !resourceDir.isEmpty() && new File(resourceDir).isDirectory()) {
-            return resourceDir;
-        }
-        // resource directory not explicitly set. Fallback to the class's source location.
-        try {
-            URL location = RenderTestBase.class.getProtectionDomain().getCodeSource().getLocation();
-            return new File(location.getPath()).exists() ? location.getPath() : null;
-        } catch (NullPointerException e) {
-            // Prevent a lot of null checks by just catching the exception.
-            return null;
-        }
+    @NotNull
+    private static String getTestBuildOutput() {
+        return PLATFORM_RES_DIR +
+                "/../../../../../soong/.intermediates/frameworks/layoutlib/bridge/tests/";
     }
 
-    @Before
-    public void initPackageName() {
+    @Override
+    protected void initClassLoader() {
+        super.initClassLoader();
         setPackageName(S_PACKAGE_NAME);
+        Map<String, byte[]> rClassesBytes = mIdManager.generateRClassesBytes(S_PACKAGE_NAME);
+        mDefaultClassLoader.setRClasses(rClassesBytes);
     }
-
 }

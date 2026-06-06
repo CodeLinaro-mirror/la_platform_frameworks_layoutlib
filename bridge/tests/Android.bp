@@ -25,6 +25,11 @@ java_test_host {
         "src/**/*.java",
         "res/testApp/MyApplication/src/main/myapplication.widgets/**/*.java",
     ],
+
+    exclude_srcs: [
+        "src/com/android/layoutlib/bridge/intensive/PerformanceTests.java",
+    ],
+
     java_resource_dirs: ["res"],
 
     static_libs: [
@@ -33,11 +38,37 @@ java_test_host {
         "mockito",
         "ninepatch-prebuilt",
         "objenesis",
+        "grpc-java-okhttp",
     ],
 
     required: ["layoutlib_jni"],
 
+    device_common_data: [
+        ":LayoutlibTestApplication",
+    ],
+
     dist: {
         targets: ["layoutlib-tests"],
+    },
+}
+
+android_test_helper_app {
+    name: "LayoutlibTestApplication",
+    srcs: ["res/testApp/MyApplication/src/main/**/*.java"],
+    resource_dirs: ["res/testApp/MyApplication/src/main/res"],
+    asset_dirs: ["res/testApp/MyApplication/src/main/assets"],
+    manifest: "res/testApp/MyApplication/src/main/AndroidManifest.xml",
+    sdk_version: "36",
+    min_sdk_version: "26",
+    java_version: "11",
+    aaptflags: [
+        "--version-code",
+        "1",
+        "--version-name",
+        "1.0",
+        "--debug-mode",
+    ],
+    optimize: {
+        enabled: false,
     },
 }

@@ -57,8 +57,10 @@ import android.content.res.Resources_Delegate;
 import android.graphics.Color;
 import android.util.DisplayMetrics;
 import android.util.StateSet;
+import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.NumberPicker;
 
 import java.awt.BasicStroke;
 import java.awt.Graphics2D;
@@ -98,8 +100,7 @@ public class RenderTests extends RenderTestBase {
     @Test
     public void testActivityOnOldTheme() throws ClassNotFoundException {
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         LayoutPullParser parser = LayoutPullParser.createFromString("""
                 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -128,8 +129,7 @@ public class RenderTests extends RenderTestBase {
     @Test
     public void testTranslucentBars() throws ClassNotFoundException {
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         LayoutPullParser parser = createParserFromPath("four_corners.xml");
         SessionParams params = getSessionParamsBuilder()
@@ -161,8 +161,7 @@ public class RenderTests extends RenderTestBase {
     public void testAllWidgets() throws ClassNotFoundException {
         LayoutPullParser parser = createParserFromPath("allwidgets.xml");
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
                 .setConfigGenerator(ConfigGenerator.NEXUS_5)
@@ -181,8 +180,7 @@ public class RenderTests extends RenderTestBase {
     public void testAllWidgetsTablet() throws ClassNotFoundException {
         LayoutPullParser parser = createParserFromPath("allwidgets.xml");
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
                 .setConfigGenerator(ConfigGenerator.NEXUS_7_2012)
@@ -211,8 +209,7 @@ public class RenderTests extends RenderTestBase {
 
         LayoutPullParser parser = LayoutPullParser.createFromString(simpleActivity);
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
@@ -271,8 +268,7 @@ public class RenderTests extends RenderTestBase {
                 </LinearLayout>
                 """);
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
                 .setCallback(layoutLibCallback)
@@ -292,8 +288,7 @@ public class RenderTests extends RenderTestBase {
         LayoutPullParser parser = createParserFromPath("expand_vert_layout.xml");
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         ConfigGenerator customConfigGenerator = new ConfigGenerator()
                 .setScreenWidth(300)
@@ -334,8 +329,7 @@ public class RenderTests extends RenderTestBase {
         LayoutPullParser parser = createParserFromPath("expand_vert_layout.xml");
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         // Normal mode
         ConfigGenerator customConfigGenerator = new ConfigGenerator()
                 .setScreenWidth(600)
@@ -393,8 +387,7 @@ public class RenderTests extends RenderTestBase {
         LayoutPullParser parser = LayoutPullParser.createFromString(layout);
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
@@ -436,8 +429,7 @@ public class RenderTests extends RenderTestBase {
                 </LinearLayout>""");
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
@@ -477,8 +469,7 @@ public class RenderTests extends RenderTestBase {
                 </LinearLayout>""");
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
@@ -504,8 +495,7 @@ public class RenderTests extends RenderTestBase {
                     android:tint="#FF00FF00" />""");
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
@@ -531,8 +521,7 @@ public class RenderTests extends RenderTestBase {
                     android:src="@drawable/vector_drawable_with_tint" />""");
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
@@ -558,8 +547,7 @@ public class RenderTests extends RenderTestBase {
                     android:src="@drawable/transparent_drawable" />""");
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
@@ -596,8 +584,7 @@ public class RenderTests extends RenderTestBase {
                 </LinearLayout>""");
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
@@ -635,8 +622,7 @@ public class RenderTests extends RenderTestBase {
                 </LinearLayout>""");
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
@@ -672,8 +658,7 @@ public class RenderTests extends RenderTestBase {
                 </LinearLayout>""");
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
@@ -709,8 +694,7 @@ public class RenderTests extends RenderTestBase {
                 </LinearLayout>""");
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
@@ -746,8 +730,7 @@ public class RenderTests extends RenderTestBase {
                 </LinearLayout>""");
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
@@ -768,8 +751,7 @@ public class RenderTests extends RenderTestBase {
         LayoutPullParser parser = createParserFromPath("scrolled.xml");
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
@@ -828,8 +810,7 @@ public class RenderTests extends RenderTestBase {
         LayoutPullParser parser = LayoutPullParser.createFromPath("/empty.xml");
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
                 .setConfigGenerator(ConfigGenerator.NEXUS_4)
@@ -870,8 +851,7 @@ public class RenderTests extends RenderTestBase {
         LayoutPullParser parser = LayoutPullParser.createFromPath("/empty.xml");
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(RenderTestBase.getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder()
                 .setConfigGenerator(ConfigGenerator.NEXUS_4)
                 .setParser(parser)
@@ -906,6 +886,11 @@ public class RenderTests extends RenderTestBase {
     }
 
     @Test
+    public void testVariableAndCjkFonts() throws ClassNotFoundException, FileNotFoundException {
+        renderAndVerify("variable_cjk_font_test.xml", "variable_cjk_font_test.png", false);
+    }
+
+    @Test
     public void testAdaptiveIcon() throws ClassNotFoundException {
         // Create the layout pull parser.
         String layout = """
@@ -923,8 +908,7 @@ public class RenderTests extends RenderTestBase {
         LayoutPullParser parser = LayoutPullParser.createFromString(layout);
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
@@ -1011,8 +995,7 @@ public class RenderTests extends RenderTestBase {
         LayoutPullParser parser = LayoutPullParser.createFromPath("/empty.xml");
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(RenderTestBase.getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder()
                 .setConfigGenerator(ConfigGenerator.NEXUS_4)
                 .setParser(parser)
@@ -1084,8 +1067,7 @@ public class RenderTests extends RenderTestBase {
         LayoutPullParser parser = LayoutPullParser.createFromPath("/empty.xml");
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder()
                 .setConfigGenerator(ConfigGenerator.NEXUS_4)
                 .setParser(parser)
@@ -1140,10 +1122,9 @@ public class RenderTests extends RenderTestBase {
     public void test9PatchNoDPIBackground() throws Exception {
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
-        String layoutCompiled = """
+        String layout = """
                 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
@@ -1162,37 +1143,8 @@ public class RenderTests extends RenderTestBase {
                         android:text="Button" />
                 </LinearLayout>""";
 
-        LayoutPullParser parser = LayoutPullParser.createFromString(layoutCompiled);
+        LayoutPullParser parser = LayoutPullParser.createFromString(layout);
         SessionParams params = getSessionParamsBuilder()
-                .setParser(parser)
-                .setCallback(layoutLibCallback)
-                .setTheme("Theme.Material.NoActionBar.Fullscreen", false)
-                .setRenderingMode(RenderingMode.V_SCROLL)
-                .build();
-
-        renderAndVerify(params, "ninepatch_background.png");
-
-        String layoutNonCompiled = """
-                <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:background="@drawable/uncompiled_ninepatch"
-                    android:layout_margin="20dp"
-                    android:orientation="vertical">
-
-                    <Button
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Button" />
-
-                    <Button
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Button" />
-                </LinearLayout>""";
-
-        parser = LayoutPullParser.createFromString(layoutNonCompiled);
-        params = getSessionParamsBuilder()
                 .setParser(parser)
                 .setCallback(layoutLibCallback)
                 .setTheme("Theme.Material.NoActionBar.Fullscreen", false)
@@ -1218,8 +1170,7 @@ public class RenderTests extends RenderTestBase {
         LayoutPullParser parser = LayoutPullParser.createFromString(layout);
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
@@ -1247,8 +1198,7 @@ public class RenderTests extends RenderTestBase {
                 """);
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
@@ -1288,8 +1238,7 @@ public class RenderTests extends RenderTestBase {
             LayoutPullParser parser = LayoutPullParser.createFromString(layout);
             // Create LayoutLibCallback.
             LayoutLibTestCallback layoutLibCallback =
-                    new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-            layoutLibCallback.initResources();
+                    new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
             SessionParams params = getSessionParamsBuilder()
                     .setParser(parser)
@@ -1310,8 +1259,7 @@ public class RenderTests extends RenderTestBase {
 
             LayoutPullParser parser = LayoutPullParser.createFromString(layout);
             LayoutLibTestCallback layoutLibCallback =
-                    new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-            layoutLibCallback.initResources();
+                    new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
             SessionParams params = getSessionParamsBuilder()
                     .setParser(parser)
@@ -1393,8 +1341,7 @@ public class RenderTests extends RenderTestBase {
         LayoutPullParser parser = LayoutPullParser.createFromString(layout);
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
@@ -1453,8 +1400,7 @@ public class RenderTests extends RenderTestBase {
         LayoutPullParser parser = LayoutPullParser.createFromString(layout);
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
@@ -1489,8 +1435,7 @@ public class RenderTests extends RenderTestBase {
 
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
@@ -1506,8 +1451,7 @@ public class RenderTests extends RenderTestBase {
     @Test
     public void testImageResize() throws ClassNotFoundException {
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         LayoutPullParser parser = LayoutPullParser.createFromString("""
                 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -1570,8 +1514,7 @@ public class RenderTests extends RenderTestBase {
                 </LinearLayout>""");
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
@@ -1612,8 +1555,7 @@ public class RenderTests extends RenderTestBase {
                 </LinearLayout>""");
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
@@ -1662,8 +1604,7 @@ public class RenderTests extends RenderTestBase {
         LayoutPullParser parser = LayoutPullParser.createFromString(layout);
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
@@ -1694,8 +1635,7 @@ public class RenderTests extends RenderTestBase {
         LayoutPullParser parser = LayoutPullParser.createFromString(layout);
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
                 .setCallback(layoutLibCallback)
@@ -1721,9 +1661,8 @@ public class RenderTests extends RenderTestBase {
             // Create the layout pull parser.
             LayoutPullParser parser = LayoutPullParser.createFromString(layout);
             // Create LayoutLibCallback.
-            LayoutLibTestCallback layoutLibCallback = new LayoutLibTestCallback(getLogger(),
-                    mDefaultClassLoader);
-            layoutLibCallback.initResources();
+            LayoutLibTestCallback layoutLibCallback =
+                    new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
             SessionParams params = getSessionParamsBuilder()
                     .setParser(parser)
@@ -1739,9 +1678,8 @@ public class RenderTests extends RenderTestBase {
             // Create the layout pull parser.
             LayoutPullParser parser = LayoutPullParser.createFromString(layout);
             // Create LayoutLibCallback.
-            LayoutLibTestCallback layoutLibCallback = new LayoutLibTestCallback(getLogger(),
-                    mDefaultClassLoader);
-            layoutLibCallback.initResources();
+            LayoutLibTestCallback layoutLibCallback =
+                    new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
             SessionParams params = getSessionParamsBuilder()
                     .setParser(parser)
@@ -1778,8 +1716,7 @@ public class RenderTests extends RenderTestBase {
         LayoutPullParser parser = LayoutPullParser.createFromString(layout);
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
                 .setCallback(layoutLibCallback)
@@ -1806,9 +1743,8 @@ public class RenderTests extends RenderTestBase {
         // Create the layout pull parser.
         LayoutPullParser parser = LayoutPullParser.createFromString(layout);
         // Create LayoutLibCallback.
-        LayoutLibTestCallback layoutLibCallback = new LayoutLibTestCallback(getLogger(),
-                mDefaultClassLoader);
-        layoutLibCallback.initResources();
+        LayoutLibTestCallback layoutLibCallback =
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
@@ -1883,8 +1819,7 @@ public class RenderTests extends RenderTestBase {
                 </LinearLayout>""");
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
@@ -1914,8 +1849,7 @@ public class RenderTests extends RenderTestBase {
                 </LinearLayout>""");
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
@@ -1945,8 +1879,7 @@ public class RenderTests extends RenderTestBase {
         LayoutPullParser parser = LayoutPullParser.createFromString(layout);
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
@@ -1977,8 +1910,7 @@ public class RenderTests extends RenderTestBase {
         LayoutPullParser parser = LayoutPullParser.createFromString(layout);
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
@@ -2009,8 +1941,7 @@ public class RenderTests extends RenderTestBase {
                 """;
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder()
                 .setParser(LayoutPullParser.createFromString(layout))
                 .setCallback(layoutLibCallback)
@@ -2031,8 +1962,7 @@ public class RenderTests extends RenderTestBase {
         params.setFlag(RenderParamsFlags.FLAG_KEY_ADAPTIVE_ICON_MASK_PATH,
                 "M50 0C77.6 0 100 22.4 100 50C100 77.6 77.6 100 50 100C22.4 100 0 77.6 0 50C0 " +
                         "22.4 22.4 0 50 0Z");
-        params.setFlag(RenderParamsFlags.FLAG_KEY_WALLPAPER_PATH,
-                "/com/android/layoutlib/testdata/wallpaper1.webp");
+        params.setFlag(RenderParamsFlags.FLAG_KEY_WALLPAPER_PATH, "RED");
         params.setFlag(RenderParamsFlags.FLAG_KEY_USE_THEMED_ICON, true);
         renderAndVerify(params, "adaptive_icon_dynamic_orange.png");
 
@@ -2045,8 +1975,7 @@ public class RenderTests extends RenderTestBase {
         params.setFlag(RenderParamsFlags.FLAG_KEY_ADAPTIVE_ICON_MASK_PATH,
                 "M50 0C77.6 0 100 22.4 100 50C100 77.6 77.6 100 50 100C22.4 100 0 77.6 0 50C0 " +
                         "22.4 22.4 0 50 0Z");
-        params.setFlag(RenderParamsFlags.FLAG_KEY_WALLPAPER_PATH,
-                "/com/android/layoutlib/testdata/wallpaper2.webp");
+        params.setFlag(RenderParamsFlags.FLAG_KEY_WALLPAPER_PATH, "GREEN");
         params.setFlag(RenderParamsFlags.FLAG_KEY_USE_THEMED_ICON, true);
         renderAndVerify(params, "adaptive_icon_dynamic_green.png");
 
@@ -2059,8 +1988,7 @@ public class RenderTests extends RenderTestBase {
         params.setFlag(RenderParamsFlags.FLAG_KEY_ADAPTIVE_ICON_MASK_PATH,
                 "M50 0C77.6 0 100 22.4 100 50C100 77.6 77.6 100 50 100C22.4 100 0 77.6 0 50C0 " +
                         "22.4 22.4 0 50 0Z");
-        params.setFlag(RenderParamsFlags.FLAG_KEY_WALLPAPER_PATH,
-                "/com/android/layoutlib/testdata/wallpaper2.webp");
+        params.setFlag(RenderParamsFlags.FLAG_KEY_WALLPAPER_PATH, "GREEN");
         params.setFlag(RenderParamsFlags.FLAG_KEY_USE_THEMED_ICON, false);
         renderAndVerify(params, "adaptive_icon_circle.png");
     }
@@ -2082,8 +2010,7 @@ public class RenderTests extends RenderTestBase {
                 """;
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder()
                 .setParser(LayoutPullParser.createFromString(layout))
                 .setCallback(layoutLibCallback)
@@ -2105,8 +2032,7 @@ public class RenderTests extends RenderTestBase {
         params.setFlag(RenderParamsFlags.FLAG_KEY_ADAPTIVE_ICON_MASK_PATH,
                 "M50 0C77.6 0 100 22.4 100 50C100 77.6 77.6 100 50 100C22.4 100 0 77.6 0 50C0 " +
                         "22.4 22.4 0 50 0Z");
-        params.setFlag(RenderParamsFlags.FLAG_KEY_WALLPAPER_PATH,
-                "/com/android/layoutlib/testdata/wallpaper1.webp");
+        params.setFlag(RenderParamsFlags.FLAG_KEY_WALLPAPER_PATH, "RED");
         params.setFlag(RenderParamsFlags.FLAG_KEY_USE_THEMED_ICON, true);
         params.setFlag(RenderParamsFlags.FLAG_KEY_FORCE_MONOCHROME_ICON, true);
         renderAndVerify(params, "adaptive_no_monochrome_orange.png");
@@ -2120,8 +2046,7 @@ public class RenderTests extends RenderTestBase {
         params.setFlag(RenderParamsFlags.FLAG_KEY_ADAPTIVE_ICON_MASK_PATH,
                 "M50 0C77.6 0 100 22.4 100 50C100 77.6 77.6 100 50 100C22.4 100 0 77.6 0 50C0 " +
                         "22.4 22.4 0 50 0Z");
-        params.setFlag(RenderParamsFlags.FLAG_KEY_WALLPAPER_PATH,
-                "/com/android/layoutlib/testdata/wallpaper2.webp");
+        params.setFlag(RenderParamsFlags.FLAG_KEY_WALLPAPER_PATH, "GREEN");
         params.setFlag(RenderParamsFlags.FLAG_KEY_USE_THEMED_ICON, true);
         params.setFlag(RenderParamsFlags.FLAG_KEY_FORCE_MONOCHROME_ICON, true);
         renderAndVerify(params, "adaptive_no_monochrome_green.png");
@@ -2135,8 +2060,7 @@ public class RenderTests extends RenderTestBase {
         params.setFlag(RenderParamsFlags.FLAG_KEY_ADAPTIVE_ICON_MASK_PATH,
                 "M50 0C77.6 0 100 22.4 100 50C100 77.6 77.6 100 50 100C22.4 100 0 77.6 0 50C0 " +
                         "22.4 22.4 0 50 0Z");
-        params.setFlag(RenderParamsFlags.FLAG_KEY_WALLPAPER_PATH,
-                "/com/android/layoutlib/testdata/wallpaper2.webp");
+        params.setFlag(RenderParamsFlags.FLAG_KEY_WALLPAPER_PATH, "GREEN");
         params.setFlag(RenderParamsFlags.FLAG_KEY_USE_THEMED_ICON, false);
         params.setFlag(RenderParamsFlags.FLAG_KEY_FORCE_MONOCHROME_ICON, true);
         renderAndVerify(params, "adaptive_icon_circle.png");
@@ -2150,8 +2074,7 @@ public class RenderTests extends RenderTestBase {
         params.setFlag(RenderParamsFlags.FLAG_KEY_ADAPTIVE_ICON_MASK_PATH,
                 "M50 0C77.6 0 100 22.4 100 50C100 77.6 77.6 100 50 100C22.4 100 0 77.6 0 50C0 " +
                         "22.4 22.4 0 50 0Z");
-        params.setFlag(RenderParamsFlags.FLAG_KEY_WALLPAPER_PATH,
-                "/com/android/layoutlib/testdata/wallpaper2.webp");
+        params.setFlag(RenderParamsFlags.FLAG_KEY_WALLPAPER_PATH, "GREEN");
         params.setFlag(RenderParamsFlags.FLAG_KEY_USE_THEMED_ICON, true);
         params.setFlag(RenderParamsFlags.FLAG_KEY_FORCE_MONOCHROME_ICON, false);
         renderAndVerify(params, "adaptive_icon_circle.png");
@@ -2172,8 +2095,7 @@ public class RenderTests extends RenderTestBase {
         LayoutPullParser parser = LayoutPullParser.createFromString(layout);
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
@@ -2201,8 +2123,7 @@ public class RenderTests extends RenderTestBase {
                 </FrameLayout>""";
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(LayoutPullParser.createFromString(layout))
@@ -2239,8 +2160,7 @@ public class RenderTests extends RenderTestBase {
         LayoutPullParser parser = LayoutPullParser.createFromString(layout);
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
@@ -2271,8 +2191,7 @@ public class RenderTests extends RenderTestBase {
         LayoutPullParser parser = LayoutPullParser.createFromString(layout);
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
@@ -2306,8 +2225,7 @@ public class RenderTests extends RenderTestBase {
                 </FrameLayout>""";
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(LayoutPullParser.createFromString(layout))
@@ -2356,8 +2274,7 @@ public class RenderTests extends RenderTestBase {
                 </FrameLayout>""";
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         ResourceValueMap stringOverlay = ResourceValueMap.create();
         stringOverlay.put(new ResourceValueImpl(ResourceNamespace.ANDROID, ResourceType.STRING,
@@ -2424,8 +2341,7 @@ public class RenderTests extends RenderTestBase {
         LayoutPullParser parser = LayoutPullParser.createFromString(layout);
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
 
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
@@ -2443,8 +2359,7 @@ public class RenderTests extends RenderTestBase {
     public void testUpdateHardwareConfig() throws ClassNotFoundException {
         LayoutPullParser parser = createParserFromPath("allwidgets.xml");
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
                 .setConfigGenerator(ConfigGenerator.NEXUS_5)
@@ -2481,8 +2396,7 @@ public class RenderTests extends RenderTestBase {
     public void testDisableBitmapFlag() throws ClassNotFoundException {
         LayoutPullParser parser = createParserFromPath("allwidgets.xml");
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
                 .setConfigGenerator(ConfigGenerator.NEXUS_5)
@@ -2507,5 +2421,67 @@ public class RenderTests extends RenderTestBase {
         } finally {
             session.dispose();
         }
+    }
+
+    @Test
+    public void testPlurals() {
+        // Setup
+        LayoutPullParser parser = LayoutPullParser.createFromPath("/empty.xml");
+        LayoutLibTestCallback layoutLibCallback =
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
+        SessionParams params = getSessionParamsBuilder()
+                .setConfigGenerator(ConfigGenerator.NEXUS_5)
+                .setParser(parser)
+                .setCallback(layoutLibCallback)
+                .build();
+        AssetManager assetManager = AssetManager.getSystem();
+        DisplayMetrics metrics = new DisplayMetrics();
+        Configuration configuration = RenderAction.getConfiguration(params);
+        BridgeContext context = new BridgeContext(params.getProjectKey(), metrics,
+                params.getResources(),
+                params.getAssets(), params.getLayoutlibCallback(), configuration,
+                params.getTargetSdkVersion(), params.isRtlSupported());
+        Resources resources = Resources_Delegate.initSystem(context, assetManager, metrics,
+                configuration, params.getLayoutlibCallback());
+
+        int id = Resources_Delegate.getLayoutlibCallback(resources).getOrGenerateResourceId(
+                new ResourceReference(ResourceNamespace.RES_AUTO, ResourceType.PLURALS,
+                        "test_plurals"));
+
+        assertEquals("one item", resources.getQuantityString(id, 1));
+        assertEquals("2 items", resources.getQuantityString(id, 2, 2));
+        assertEquals("5 items", resources.getQuantityString(id, 5, 5));
+
+        context.disposeResources();
+    }
+
+    @Test
+    public void testNumberPicker() {
+        // Create the layout pull parser.
+        LayoutPullParser parser = LayoutPullParser.createFromString("""
+                <NumberPicker xmlns:android="http://schemas.android.com/apk/res/android"
+                              xmlns:tools="http://schemas.android.com/tools"
+                              android:layout_width="wrap_content"
+                              android:layout_height="wrap_content"
+                              tools:minValue="10"
+                              tools:maxValue="50" />
+                """);
+        // Create LayoutLibCallback.
+        LayoutLibTestCallback layoutLibCallback =
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
+
+        SessionParams params = getSessionParamsBuilder()
+                .setParser(parser)
+                .setCallback(layoutLibCallback)
+                .setTheme("Theme.Material.Light.NoActionBar.Fullscreen", false)
+                .build();
+
+        render(sBridge, params, -1, session -> {
+            View view = (View) session.getRootViews().getFirst().getViewObject();
+            assertTrue(view instanceof NumberPicker);
+            NumberPicker numberPicker = (NumberPicker) view;
+            assertEquals(10, numberPicker.getMinValue());
+            assertEquals(50, numberPicker.getMaxValue());
+        });
     }
 }

@@ -17,13 +17,13 @@
 package com.android.layoutlib.bridge.android;
 
 import com.android.ide.common.rendering.api.SessionParams;
-import com.android.layoutlib.bridge.Bridge;
 import com.android.layoutlib.bridge.impl.RenderAction;
 import com.android.layoutlib.bridge.impl.RenderActionTestUtil;
 import com.android.layoutlib.bridge.intensive.LayoutLibTestCallback;
 import com.android.layoutlib.bridge.intensive.setup.ConfigGenerator;
 import com.android.layoutlib.bridge.intensive.setup.LayoutPullParser;
 
+import org.junit.AfterClass;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
@@ -33,6 +33,8 @@ import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.TypedArray;
 import android.graphics.Rect;
+import android.os.Looper;
+import android.os.Looper_Accessor;
 import android.os.PowerManager;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
@@ -53,7 +55,12 @@ import static org.junit.Assert.assertTrue;
 public class BridgeContextTest extends RenderTestBase {
     @BeforeClass
     public static void setUp() {
-        Bridge.prepareThread();
+        Looper.prepareMainLooper();
+    }
+
+    @AfterClass
+    public static void tearDown() {
+        Looper_Accessor.cleanupThread();
     }
 
     @Test
@@ -64,8 +71,7 @@ public class BridgeContextTest extends RenderTestBase {
         LayoutPullParser parser = LayoutPullParser.createFromPath("/empty.xml");
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
                 .setCallback(layoutLibCallback)
@@ -111,8 +117,7 @@ public class BridgeContextTest extends RenderTestBase {
         LayoutPullParser parser = LayoutPullParser.createFromPath("/empty.xml");
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
                 .setCallback(layoutLibCallback)
@@ -144,8 +149,7 @@ public class BridgeContextTest extends RenderTestBase {
     public void noExceptionForCustomService() throws ClassNotFoundException {
         LayoutPullParser parser = LayoutPullParser.createFromPath("/empty.xml");
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
                 .setCallback(layoutLibCallback)
@@ -165,8 +169,7 @@ public class BridgeContextTest extends RenderTestBase {
     public void dynamicTheming() throws ClassNotFoundException {
         LayoutPullParser parser = LayoutPullParser.createFromPath("/empty.xml");
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
                 .setCallback(layoutLibCallback)
@@ -181,13 +184,11 @@ public class BridgeContextTest extends RenderTestBase {
         try {
             assertEquals(-13684683, context.getResources().getColor(android.R.color.system_neutral1_800, null));
 
-            ((DynamicRenderResources) context.getRenderResources()).setWallpaper(
-                    "/com/android/layoutlib/testdata/wallpaper1.webp");
+            ((DynamicRenderResources) context.getRenderResources()).setWallpaper("RED");
             assertEquals(-13160916, context.getResources().getColor(android.R.color.system_neutral1_800, null));
 
-            ((DynamicRenderResources) context.getRenderResources()).setWallpaper(
-                    "/com/android/layoutlib/testdata/wallpaper2.webp");
-            assertEquals(-13815505, context.getResources().getColor(android.R.color.system_neutral1_800, null));
+            ((DynamicRenderResources) context.getRenderResources()).setWallpaper("GREEN");
+            assertEquals(-13684437, context.getResources().getColor(android.R.color.system_neutral1_800, null));
         } finally {
             context.disposeResources();
         }
@@ -197,8 +198,7 @@ public class BridgeContextTest extends RenderTestBase {
     public void noCrashInPowerManager() throws ClassNotFoundException {
         LayoutPullParser parser = LayoutPullParser.createFromPath("/empty.xml");
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder().setParser(parser).setCallback(layoutLibCallback).setTheme(
                 "Theme.Material", false).build();
         DisplayMetrics metrics = new DisplayMetrics();
@@ -221,8 +221,7 @@ public class BridgeContextTest extends RenderTestBase {
         LayoutPullParser parser = LayoutPullParser.createFromPath("/empty.xml");
         // Create LayoutLibCallback.
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(RenderTestBase.getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder()
                 .setConfigGenerator(ConfigGenerator.NEXUS_4)
                 .setParser(parser)
@@ -276,8 +275,7 @@ public class BridgeContextTest extends RenderTestBase {
     public void testWindowMetrics() throws ClassNotFoundException {
         LayoutPullParser parser = LayoutPullParser.createFromPath("/empty.xml");
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder().setParser(parser).setCallback(layoutLibCallback).setTheme(
                 "Theme.Material", false).build();
         DisplayMetrics metrics = new DisplayMetrics();
@@ -292,11 +290,77 @@ public class BridgeContextTest extends RenderTestBase {
         context.initResources(params.getAssets());
 
         try {
-            IWindowManager iwm = new IWindowManagerImpl(context.getConfiguration(),
-                    context.getMetrics(), Surface.ROTATION_0, false);
+            IWindowManager iwm = new IWindowManagerImpl(Surface.ROTATION_0, false);
             WindowManagerGlobal_Delegate.setWindowManagerService(iwm);
             WindowManager windowManager = context.getSystemService(WindowManager.class);
             assertEquals(deviceBounds, windowManager.getCurrentWindowMetrics().getBounds());
+        } finally {
+            context.disposeResources();
+        }
+    }
+
+    @Test
+    public void testStubbedServices() {
+        LayoutPullParser parser = LayoutPullParser.createFromPath("/empty.xml");
+        LayoutLibTestCallback layoutLibCallback =
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
+        SessionParams params = getSessionParamsBuilder()
+                .setParser(parser)
+                .setCallback(layoutLibCallback)
+                .setTheme("Theme.Material", false)
+                .build();
+        DisplayMetrics metrics = new DisplayMetrics();
+        Configuration configuration = RenderAction.getConfiguration(params);
+        BridgeContext context = new BridgeContext(params.getProjectKey(), metrics,
+                params.getResources(),
+                params.getAssets(), params.getLayoutlibCallback(), configuration,
+                params.getTargetSdkVersion(), params.isRtlSupported());
+
+        assertNotNull(context.getSystemService(Context.TEXT_SERVICES_MANAGER_SERVICE));
+        assertNotNull(context.getSystemService(Context.WINDOW_SERVICE));
+        assertNotNull(context.getSystemService(Context.POWER_SERVICE));
+        assertNotNull(context.getSystemService(Context.DISPLAY_SERVICE));
+        assertNotNull(context.getSystemService(Context.AUTOFILL_SERVICE));
+        assertNotNull(context.getSystemService(Context.CLIPBOARD_SERVICE));
+        assertNotNull(context.getSystemService(Context.USER_SERVICE));
+        assertNotNull(context.getSystemService(Context.ACTIVITY_SERVICE));
+        assertNotNull(context.getSystemService(Context.CONNECTIVITY_SERVICE));
+        assertNotNull(context.getSystemService(Context.AUDIO_SERVICE));
+        assertNotNull(context.getSystemService(Context.INPUT_SERVICE));
+        assertNotNull(context.getSystemService(Context.VIBRATOR_SERVICE));
+        assertNotNull(context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE));
+        assertNotNull(context.getSystemService(Context.SENSOR_SERVICE));
+        assertNotNull(context.getSystemService(Context.APP_OPS_SERVICE));
+        assertNotNull(context.getSystemService(Context.UI_MODE_SERVICE));
+        assertNotNull(context.getSystemService(Context.SELECTION_TOOLBAR_SERVICE));
+    }
+
+    @Test
+    public void testForcedAnimationFlags() {
+        // Setup
+        LayoutPullParser parser = LayoutPullParser.createFromPath("/empty.xml");
+        LayoutLibTestCallback layoutLibCallback =
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
+        SessionParams params = getSessionParamsBuilder()
+                .setParser(parser)
+                .setCallback(layoutLibCallback)
+                .setTheme("Theme.Material", false)
+                .build();
+        DisplayMetrics metrics = new DisplayMetrics();
+        Configuration configuration = RenderAction.getConfiguration(params);
+        BridgeContext context = new BridgeContext(params.getProjectKey(), metrics,
+                params.getResources(),
+                params.getAssets(), params.getLayoutlibCallback(), configuration,
+                params.getTargetSdkVersion(), params.isRtlSupported());
+        context.initResources(params.getAssets());
+
+            int[] attrs = new int[] {
+                    android.R.attr.animateLayoutChanges,
+                    android.R.attr.animateFirstView
+            };
+        try (TypedArray array = context.internalObtainStyledAttributes(null, attrs, 0, 0)) {
+            assertFalse(array.getBoolean(0, true));
+            assertFalse(array.getBoolean(1, true));
         } finally {
             context.disposeResources();
         }

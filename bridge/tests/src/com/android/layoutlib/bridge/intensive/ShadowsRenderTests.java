@@ -34,8 +34,7 @@ public class ShadowsRenderTests extends RenderTestBase {
     public void testRectangleShadow() throws Exception {
         LayoutPullParser parser = createParserFromPath("shadows_test.xml");
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
                 .setConfigGenerator(ConfigGenerator.NEXUS_5)
@@ -50,8 +49,7 @@ public class ShadowsRenderTests extends RenderTestBase {
     public void testRoundedEdgeRectangle() throws Exception {
         LayoutPullParser parser = createParserFromPath("shadows_rounded_edge_test.xml");
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
                 .setConfigGenerator(ConfigGenerator.NEXUS_5)
@@ -65,8 +63,7 @@ public class ShadowsRenderTests extends RenderTestBase {
     public void testLargeView() throws Exception {
         LayoutPullParser parser = createParserFromPath("large_view_shadows_test.xml");
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
                 .setConfigGenerator(ConfigGenerator.NEXUS_5)
@@ -81,8 +78,7 @@ public class ShadowsRenderTests extends RenderTestBase {
     public void testShadowSizes() throws Exception {
         LayoutPullParser parser = createParserFromPath("shadow_sizes_test.xml");
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
                 .setConfigGenerator(ConfigGenerator.NEXUS_5)
@@ -96,8 +92,7 @@ public class ShadowsRenderTests extends RenderTestBase {
     public void testWidgetWithScroll() throws Exception {
         LayoutPullParser parser = createParserFromPath("shadows_scrollview.xml");
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
                 .setCallback(layoutLibCallback)

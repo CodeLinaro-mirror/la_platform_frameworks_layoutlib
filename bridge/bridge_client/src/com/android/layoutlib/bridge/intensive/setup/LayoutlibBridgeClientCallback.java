@@ -16,14 +16,15 @@
 
 package com.android.layoutlib.bridge.intensive.setup;
 
+import com.android.SdkConstants;
 import com.android.ide.common.rendering.api.ActionBarCallback;
 import com.android.ide.common.rendering.api.AdapterBinding;
 import com.android.ide.common.rendering.api.ILayoutPullParser;
 import com.android.ide.common.rendering.api.LayoutlibCallback;
 import com.android.ide.common.rendering.api.ResourceReference;
 import com.android.ide.common.rendering.api.ResourceValue;
-import com.android.resources.ResourceType;
-import com.android.utils.ILogger;
+import com.android.layoutlib.bridge.intensive.util.ApkResourceIdManager;
+import com.android.tools.apk.analyzer.BinaryXmlParser;
 
 import org.kxml2.io.KXmlParser;
 import org.xmlpull.v1.XmlPullParser;
@@ -33,65 +34,32 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileNotFoundException;
 import java.io.IOException;
+import java.io.InputStream;
 import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.Modifier;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.jar.JarEntry;
+import java.util.jar.JarFile;
 
 import com.google.common.io.ByteStreams;
-
-import static com.android.ide.common.rendering.api.ResourceNamespace.RES_AUTO;
+import com.google.common.primitives.Shorts;
+import com.google.devrel.gmscore.tools.apk.arsc.Chunk;
 
 public class LayoutlibBridgeClientCallback extends LayoutlibCallback {
-    private final Map<Integer, ResourceReference> mProjectResources = new HashMap<>();
-    private final Map<ResourceReference, Integer> mResources = new HashMap<>();
-    private final ILogger mLog;
+    private final Map<String, JarFile> mJarCache = new HashMap<>();
     private final ActionBarCallback mActionBarCallback = new ActionBarCallback();
     private final ClassLoader mModuleClassLoader;
-    private String mAdaptiveIconMaskPath;
+    private final ApkResourceIdManager mIdManager;
     private final String mPackageName;
 
-    public LayoutlibBridgeClientCallback(ILogger logger, ClassLoader classLoader,
-            String packageName) {
-        mLog = logger;
+    public LayoutlibBridgeClientCallback(ClassLoader classLoader,
+            String packageName, ApkResourceIdManager idManager) {
         mModuleClassLoader = classLoader;
         mPackageName = packageName;
-    }
-
-    public void initResources() throws ClassNotFoundException {
-        Class<?> rClass = mModuleClassLoader.loadClass(mPackageName + ".R");
-        Class<?>[] nestedClasses = rClass.getDeclaredClasses();
-        for (Class<?> resClass : nestedClasses) {
-            final ResourceType resType = ResourceType.fromClassName(resClass.getSimpleName());
-
-            if (resType != null) {
-                for (Field field : resClass.getDeclaredFields()) {
-                    final int modifiers = field.getModifiers();
-                    if (Modifier.isStatic(modifiers)) { // May not be final in library projects
-                        final Class<?> type = field.getType();
-                        try {
-                            if (type == int.class) {
-                                final Integer val = (Integer) field.get(null);
-                                ResourceReference reference =
-                                        new ResourceReference(RES_AUTO, resType, field.getName());
-                                mProjectResources.put(val, reference);
-                                mResources.put(reference, val);
-                            } else if (!(type.isArray() && type.getComponentType() == int.class)) {
-                                mLog.error(null, "Unknown field type in R class: %1$s", type);
-                            }
-                        } catch (IllegalAccessException e) {
-                            mLog.error(e, "Malformed R class: %1$s", mPackageName + ".R");
-                        }
-                    }
-                }
-            }
-        }
+        mIdManager = idManager;
     }
 
     @Override
@@ -106,22 +74,39 @@ public class LayoutlibBridgeClientCallback extends LayoutlibCallback {
 
     @Override
     public ResourceReference resolveResourceId(int id) {
-        return mProjectResources.get(id);
+        return mIdManager.findById(id);
     }
 
     @Override
     public int getOrGenerateResourceId(@NonNull ResourceReference resource) {
-        Integer id = mResources.get(resource);
-        return id != null ? id : 0;
+        return mIdManager.getId(resource);
     }
 
     @Override
     public ILayoutPullParser getParser(@NonNull ResourceValue layoutResource) {
-        try {
-            return LayoutPullParser.createFromFile(new File(layoutResource.getValue()));
-        } catch (FileNotFoundException e) {
+        String value = layoutResource.getValue();
+        if (value == null) {
             return null;
         }
+        try {
+            byte[] data = null;
+            if (value.startsWith("jar:") || value.startsWith("apk:")) {
+                data = readAndDecodeArchiveResource(value);
+            }
+            if (data != null) {
+                return LayoutPullParser.createFromStream(new ByteArrayInputStream(data));
+            }
+            return LayoutPullParser.createFromFile(new File(value));
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    private static boolean isBinaryEncoded(String path, byte[] resourceBytes) {
+        return path.startsWith("apk:") &&
+                path.endsWith(SdkConstants.DOT_XML) &&
+                resourceBytes.length > 2 &&
+                Shorts.fromBytes(resourceBytes[1], resourceBytes[0]) == Chunk.Type.XML.code();
     }
 
     @Override
@@ -143,12 +128,22 @@ public class LayoutlibBridgeClientCallback extends LayoutlibCallback {
     @Override
     @Nullable
     public XmlPullParser createXmlParserForFile(@NonNull String fileName) {
-        try (FileInputStream fileStream = new FileInputStream(fileName)) {
-            // Read data fully to memory to be able to close the file stream.
-            ByteArrayOutputStream byteOutputStream = new ByteArrayOutputStream();
-            ByteStreams.copy(fileStream, byteOutputStream);
+        try {
+            byte[] data;
+            if (fileName.startsWith("jar:") || fileName.startsWith("apk:")) {
+                data = readAndDecodeArchiveResource(fileName);
+            } else {
+                try (InputStream stream = new FileInputStream(fileName)) {
+                    data = ByteStreams.toByteArray(stream);
+                }
+            }
+
+            if (data == null) {
+                return null;
+            }
+
             KXmlParser parser = new KXmlParser();
-            parser.setInput(new ByteArrayInputStream(byteOutputStream.toByteArray()), null);
+            parser.setInput(new ByteArrayInputStream(data), null);
             parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, true);
             return parser;
         } catch (IOException | XmlPullParserException e) {
@@ -175,5 +170,50 @@ public class LayoutlibBridgeClientCallback extends LayoutlibCallback {
     @Override
     public Class<?> findClass(String name) throws ClassNotFoundException {
         return mModuleClassLoader.loadClass(name);
+    }
+
+    @Nullable
+    private byte[] readJarResource(String path) throws IOException {
+        int index = path.indexOf("!/");
+        if (index == -1) {
+            return null;
+        }
+        String jarPath = path.substring(4, index);
+        String entryPath = path.substring(index + 2);
+        JarFile jarFile = mJarCache.get(jarPath);
+        if (jarFile == null) {
+            jarFile = new JarFile(jarPath);
+            mJarCache.put(jarPath, jarFile);
+        }
+
+        JarEntry entry = jarFile.getJarEntry(entryPath);
+        if (entry != null) {
+            try (InputStream is = jarFile.getInputStream(entry)) {
+                return ByteStreams.toByteArray(is);
+            }
+        }
+        return null;
+    }
+
+    @Nullable
+    private byte[] readAndDecodeArchiveResource(String path) throws IOException {
+        byte[] data = readJarResource(path);
+        if (data != null && isBinaryEncoded(path, data)) {
+            data = BinaryXmlParser.decodeXml(data, resId -> {
+                ResourceReference ref = resolveResourceId(resId);
+                return ref != null ? ref.getResourceUrl().toString() : null;
+            });
+        }
+        return data;
+    }
+
+    public void dispose() {
+        for (JarFile jarFile : mJarCache.values()) {
+            try {
+                jarFile.close();
+            } catch (IOException ignore) {
+            }
+        }
+        mJarCache.clear();
     }
 }

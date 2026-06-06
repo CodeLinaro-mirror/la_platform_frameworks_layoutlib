@@ -29,6 +29,7 @@ import libcore.io.Streams;
 public class ModuleClassLoader extends ClassLoader {
     private final Map<String, Class<?>> mClasses = new HashMap<>();
     private final String myModuleRoot;
+    private Map<String, byte[]> mRClassesBytes;
 
     /**
      * @param moduleRoot The path to the module root
@@ -37,6 +38,10 @@ public class ModuleClassLoader extends ClassLoader {
     public ModuleClassLoader(String moduleRoot, ClassLoader parent) {
         super(parent);
         myModuleRoot = moduleRoot + (moduleRoot.endsWith("/") ? "" : "/");
+    }
+
+    public void setRClasses(Map<String, byte[]> rClassesBytes) {
+        mRClassesBytes = rClassesBytes;
     }
 
     @Override
@@ -48,6 +53,12 @@ public class ModuleClassLoader extends ClassLoader {
 
         Class<?> clazz = mClasses.get(name);
         if (clazz == null) {
+            if (mRClassesBytes != null && mRClassesBytes.get(name) != null) {
+                byte[] b = mRClassesBytes.get(name);
+                clazz = defineClass(name, b, 0, b.length);
+                mClasses.put(name, clazz);
+                return clazz;
+            }
             String path = name.replace('.', '/').concat(".class");
             try {
                 InputStream classStream = getResourceAsStream(myModuleRoot + path);

@@ -65,8 +65,7 @@ public class LayoutValidatorTests extends RenderTestBase {
     public void testRenderAndVerify() throws Exception {
         LayoutPullParser parser = createParserFromPath("a11y_test1.xml");
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
                 .setConfigGenerator(ConfigGenerator.NEXUS_5)
@@ -227,8 +226,7 @@ public class LayoutValidatorTests extends RenderTestBase {
     private SessionParams generateParams() throws Exception {
         LayoutPullParser parser = createParserFromPath("a11y_test1.xml");
         LayoutLibTestCallback layoutLibCallback =
-                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
-        layoutLibCallback.initResources();
+                new LayoutLibTestCallback(mDefaultClassLoader, mIdManager);
         return getSessionParamsBuilder()
                 .setParser(parser)
                 .setConfigGenerator(ConfigGenerator.NEXUS_5)

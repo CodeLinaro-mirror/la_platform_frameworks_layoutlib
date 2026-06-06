@@ -16,10 +16,12 @@
 
 package com.android.layoutlib.bridge.android;
 
-import com.android.layoutlib.bridge.Bridge;
-
+import org.junit.AfterClass;
 import org.junit.BeforeClass;
 import org.junit.Test;
+
+import android.os.Looper;
+import android.os.Looper_Accessor;
 
 import java.util.Map;
 
@@ -29,37 +31,42 @@ import static org.junit.Assert.assertNotNull;
 public class DynamicRenderResourcesTest extends RenderTestBase {
     @BeforeClass
     public static void setUp() {
-        Bridge.prepareThread();
+        Looper.prepareMainLooper();
+    }
+
+    @AfterClass
+    public static void tearDown() {
+        Looper_Accessor.cleanupThread();
     }
 
     @Test
     public void createDynamicTheme() {
         Map<String, Integer> dynamicColorMap = DynamicRenderResources.createDynamicColorMap(
-                "/com/android/layoutlib/testdata/wallpaper1.webp");
+                DynamicRenderResources.WallpaperDominantColor.RED);
         assertNotNull(dynamicColorMap);
         assertEquals(-1, (int)dynamicColorMap.get("system_accent1_0_light"));
         assertEquals(-4632, (int)dynamicColorMap.get("system_accent1_50_light"));
-        assertEquals(-1795711, (int)dynamicColorMap.get("system_accent1_300_light"));
-        assertEquals(-11394543, (int)dynamicColorMap.get("system_accent1_800_light"));
+        assertEquals(-1795710, (int)dynamicColorMap.get("system_accent1_300_light"));
+        assertEquals(-11329005, (int)dynamicColorMap.get("system_accent1_800_light"));
         assertEquals(-1, (int)dynamicColorMap.get("system_accent2_0_light"));
         assertEquals(-4632, (int)dynamicColorMap.get("system_accent2_50_light"));
         assertEquals(-3497321, (int)dynamicColorMap.get("system_accent2_300_light"));
         assertEquals(-12309982, (int)dynamicColorMap.get("system_accent2_800_light"));
         assertEquals(-1, (int)dynamicColorMap.get("system_accent3_0_light"));
-        assertEquals(-4138, (int)dynamicColorMap.get("system_accent3_50_light"));
-        assertEquals(-3692695, (int)dynamicColorMap.get("system_accent3_300_light"));
-        assertEquals(-12571392, (int)dynamicColorMap.get("system_accent3_800_light"));
+        assertEquals(-4137, (int)dynamicColorMap.get("system_accent3_50_light"));
+        assertEquals(-3627159, (int)dynamicColorMap.get("system_accent3_300_light"));
+        assertEquals(-12505856, (int)dynamicColorMap.get("system_accent3_800_light"));
         assertEquals(-1, (int)dynamicColorMap.get("system_neutral1_0_light"));
         assertEquals(-135703, (int)dynamicColorMap.get("system_neutral1_50_light"));
-        assertEquals(-4806492, (int)dynamicColorMap.get("system_neutral1_300_light"));
+        assertEquals(-4806491, (int)dynamicColorMap.get("system_neutral1_300_light"));
         assertEquals(-13160916, (int)dynamicColorMap.get("system_neutral1_800_light"));
         assertEquals(-1, (int)dynamicColorMap.get("system_neutral2_0_light"));
         assertEquals(-4632, (int)dynamicColorMap.get("system_neutral2_50_light"));
-        assertEquals(-4413536, (int)dynamicColorMap.get("system_neutral2_300_light"));
+        assertEquals(-4413791, (int)dynamicColorMap.get("system_neutral2_300_light"));
         assertEquals(-12833495, (int)dynamicColorMap.get("system_neutral2_800_light"));
 
-        assertEquals(-8890290, (int)dynamicColorMap.get("system_secondary_light"));
-        assertEquals(-1589839, (int)dynamicColorMap.get("system_secondary_dark"));
-        assertEquals(-12117750, (int)dynamicColorMap.get("system_on_primary_fixed"));
+        assertEquals(-8890546, (int)dynamicColorMap.get("system_secondary_light"));
+        assertEquals(-1589838, (int)dynamicColorMap.get("system_secondary_dark"));
+        assertEquals(-12314871, (int)dynamicColorMap.get("system_on_primary_fixed_light"));
     }
 }

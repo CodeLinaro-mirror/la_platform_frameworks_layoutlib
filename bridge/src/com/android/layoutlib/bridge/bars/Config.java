@@ -94,8 +94,8 @@ public class Config {
     }
 
     public static String getTime(int platformVersion) {
-        if (isGreaterOrEqual(platformVersion, VANILLA_ICE_CREAM)) {
-            return "15:00";
+        if (isGreaterOrEqual(platformVersion, CINNAMON_BUN)) {
+            return "17:00";
         }
         if (platformVersion < GINGERBREAD) {
             return "2:20";
@@ -150,6 +150,12 @@ public class Config {
         }
         if (platformVersion < VANILLA_ICE_CREAM) {
             return "14:00";
+        }
+        if (platformVersion < BAKLAVA) {
+            return "15:00";
+        }
+        if (platformVersion < CINNAMON_BUN) {
+            return "16:00";
         }
         // Should never happen.
         return "4:04";
