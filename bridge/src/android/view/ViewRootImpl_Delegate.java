@@ -32,4 +32,9 @@ public class ViewRootImpl_Delegate {
             int usage, int flags, int privFlags) {
         return false;
     }
+
+    @LayoutlibDelegate
+    /*package*/ static SurfaceControl createSurfaceControl(ViewRootImpl thisViewRoot) {
+        return new SurfaceControl();
+    }
 }
