@@ -22,6 +22,7 @@ HOST_LIBRARIES="${BASE_DIR}/out/host/linux-x86"
 PACKAGING="${BASE_DIR}/out/host/common/obj/PACKAGING"
 ICU_DATA_PATH="${BASE_DIR}/out/host/linux-x86/com.android.i18n/etc/icu/icudt78l.dat"
 PROJECT_RES="${BASE_DIR}/out/soong/.intermediates/frameworks/layoutlib/bridge/tests/LayoutlibTestApplication/android_common/LayoutlibTestApplication.apk"
+FRAMEWORK_RES="${BASE_DIR}/out/soong/.intermediates/frameworks/layoutlib/layoutlib-res/linux_glibc_common/gen/res.zip"
 
 TEST_JARS="${HOST_LIBRARIES}/framework/layoutlib-tests.jar"
 
@@ -36,7 +37,8 @@ ${STUDIO_JDK}/bin/java -ea $DEBUGGER \
     -Dicu.data.path=${ICU_DATA_PATH} \
     -Dhyphen.data.dir=${PACKAGING}/hyphen_intermediates \
     -Dkeyboard.dir=${PACKAGING}/keyboards_intermediates \
-    -Dplatform.res.dir=${PACKAGING}/layoutlib-res_intermediates \
+    -Dplatform.res.zip=${FRAMEWORK_RES} \
+    -Dbase.dir=${PACKAGING} \
     -Dbuild.prop.dir=${PACKAGING}/layoutlib-build-prop_intermediates \
     -Dtest_failure.dir=${OUT_DIR}/${FAILURE_DIR} \
     -Dtest_app.apk=${PROJECT_RES} \

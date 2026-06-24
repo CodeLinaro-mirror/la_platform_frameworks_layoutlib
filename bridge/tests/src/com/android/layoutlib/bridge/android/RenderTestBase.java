@@ -69,8 +69,8 @@ public class RenderTestBase extends BridgeClient {
 
     @NotNull
     private static String getTestBuildOutput() {
-        return PLATFORM_RES_DIR +
-                "/../../../../../soong/.intermediates/frameworks/layoutlib/bridge/tests/";
+        return BASE_DIR +
+                "/../../../../soong/.intermediates/frameworks/layoutlib/bridge/tests/";
     }
 
     @Override
