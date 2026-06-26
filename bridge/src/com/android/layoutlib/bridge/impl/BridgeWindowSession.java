@@ -43,10 +43,11 @@ public class BridgeWindowSession extends IWindowSession.Default {
     @Override
     public int addToDisplayAsUser(IWindow window, WindowManager.LayoutParams attrs,
             int viewVisibility, int displayId, int userId, int requestedVisibleTypes,
-            android.view.InputChannel outInputChannel, WindowRelayoutResult outRelayoutResult) {
-        if (outRelayoutResult != null) {
+            android.view.AddWindowResult outResult) {
+        if (outResult != null) {
+            outResult.relayoutResult = new WindowRelayoutResult();
             DisplayMetrics metrics = RenderAction.getCurrentContext().getMetrics();
-            populateRelayoutResult(metrics, outRelayoutResult);
+            populateRelayoutResult(metrics, outResult.relayoutResult);
         }
         return WindowManagerGlobal.ADD_OKAY | WindowManagerGlobal.ADD_FLAG_APP_VISIBLE;
     }
