@@ -1,7 +1,7 @@
 <component name="libraryTable">
   <library name="layoutlib-apkanalyzer-prebuilt">
     <CLASSES>
-      <root url="jar://$PROJECT_DIR$/../../prebuilts/misc/common/layoutlib-apkanalyzer/apkanalyzer-prebuilt.jar!/" />
+      <root url="jar://$PROJECT_DIR$/../../prebuilts/misc/common/layoutlib/apkanalyzer/apkanalyzer-prebuilt.jar!/" />
     </CLASSES>
     <JAVADOC />
     <SOURCES />
