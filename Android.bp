@@ -108,3 +108,31 @@ cc_library_host_shared {
         },
     },
 }
+
+java_genrule_host {
+    name: "layoutlib-res",
+    tools: [
+        "soong_zip",
+        "aapt2",
+    ],
+    tool_files: ["generate_layoutlib_res.sh"],
+    srcs: [
+        ":sdk_platforms_data_res",
+        ":layoutlib-overlays-sources",
+        ":framework-res-dynamiccolors-zip",
+        ":device-overlays",
+    ],
+    out: ["res.zip"],
+    cmd: "$(location generate_layoutlib_res.sh) " +
+        "$(location :sdk_platforms_data_res) " +
+        "$(location :framework-res-dynamiccolors-zip) " +
+        "$(location aapt2) " +
+        "$(location soong_zip) " +
+        "$(genDir) " +
+        "$(out)",
+    dist: {
+        targets: ["layoutlib"],
+        dir: "layoutlib_native",
+        dest: "res.zip",
+    },
+}
