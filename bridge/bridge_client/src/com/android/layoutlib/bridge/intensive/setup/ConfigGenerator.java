@@ -54,6 +54,8 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.util.Map;
 import java.util.Properties;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 import com.google.android.collect.Maps;
 
@@ -214,9 +216,13 @@ public class ConfigGenerator {
 
     public static Map<String, Map<String, Integer>> getEnumMap(File path) {
         Map<String, Map<String, Integer>> map = Maps.newHashMap();
-        try {
+        try(ZipFile zipFile = new ZipFile(path)) {
             XmlPullParser xmlPullParser = XmlPullParserFactory.newInstance().newPullParser();
-            xmlPullParser.setInput(new FileInputStream(path), null);
+            ZipEntry entry = zipFile.getEntry("res/values/attrs.xml");
+            if (entry == null) {
+                return map;
+            }
+            xmlPullParser.setInput(zipFile.getInputStream(entry), null);
             int eventType = xmlPullParser.getEventType();
             String attr = null;
             while (eventType != XmlPullParser.END_DOCUMENT) {
