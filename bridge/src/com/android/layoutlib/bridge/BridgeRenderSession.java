@@ -34,7 +34,10 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Handler_Delegate;
 import android.os.Looper_Accessor;
+import android.os.SystemClock_Delegate;
+import android.view.Choreographer_Accessor;
 import android.view.Choreographer_Delegate;
+import android.view.animation.AnimationUtils_Accessor;
 import android.view.MotionEvent;
 
 import java.util.Collections;
@@ -87,11 +90,25 @@ public class BridgeRenderSession extends RenderSession {
         return mSession != null ? mSession.getDefaultNamespacedStyles() : Collections.emptyMap();
     }
 
+    private void setupThread() {
+        AnimationUtils_Accessor.cleanupThread();
+        if (mSession != null) {
+            Looper_Accessor.setupThread(mSession);
+            Choreographer_Accessor.setupThread(mSession);
+        }
+    }
+
+    public static void cleanupThread() {
+        AnimationUtils_Accessor.cleanupThread();
+        Choreographer_Accessor.cleanupThread();
+        Looper_Accessor.cleanupThread();
+    }
+
     @Override
     public Result measure(long timeout) {
         if (mSession != null) {
             try {
-                Looper_Accessor.setupThread(mSession);
+                setupThread();
                 mLastResult = mSession.acquire(timeout);
                 if (mLastResult.isSuccess()) {
                     mSession.invalidateRenderingSize();
@@ -99,7 +116,7 @@ public class BridgeRenderSession extends RenderSession {
                 }
             } finally {
                 mSession.release();
-                Looper_Accessor.cleanupThread();
+                cleanupThread();
             }
         }
 
@@ -110,7 +127,7 @@ public class BridgeRenderSession extends RenderSession {
     public Result render(long timeout, boolean forceMeasure) {
         if (mSession != null) {
             try {
-                Looper_Accessor.setupThread(mSession);
+                setupThread();
                 mLastResult = mSession.acquire(timeout);
                 if (mLastResult.isSuccess()) {
                     if (forceMeasure) {
@@ -120,7 +137,7 @@ public class BridgeRenderSession extends RenderSession {
                 }
             } finally {
                 mSession.release();
-                Looper_Accessor.cleanupThread();
+                cleanupThread();
             }
         }
 
@@ -153,12 +170,15 @@ public class BridgeRenderSession extends RenderSession {
             return false;
         }
         try {
-            Looper_Accessor.setupThread(mSession);
+            setupThread();
             mLastResult = mSession.acquire(RenderParams.DEFAULT_TIMEOUT);
             if (mLastResult.isSuccess()) {
-                long currentTimeNanos = System_Delegate.nanoTime();
-                boolean hasMoreCallbacks = Handler_Delegate.executeCallbacks(currentTimeNanos);
-                Choreographer_Delegate.doFrame(currentTimeNanos);
+                if (nanos > 0) {
+                    System_Delegate.setNanosTime(nanos);
+                }
+                long currentUptimeNanos = SystemClock_Delegate.uptimeNanos();
+                boolean hasMoreCallbacks = Handler_Delegate.executeCallbacks(currentUptimeNanos);
+                Choreographer_Delegate.doFrame(System_Delegate.nanoTime());
                 return hasMoreCallbacks;
             } else {
                 Bridge.getLog().error(ILayoutLog.TAG_BROKEN, mLastResult.getErrorMessage(),
@@ -171,7 +191,7 @@ public class BridgeRenderSession extends RenderSession {
             return false;
         } finally {
             mSession.release();
-            Looper_Accessor.cleanupThread();
+            cleanupThread();
         }
     }
 
@@ -187,19 +207,19 @@ public class BridgeRenderSession extends RenderSession {
     public void triggerTouchEvent(TouchEventType type, int x, int y) {
         execute(() -> {
             int motionEventType = toMotionEventType(type);
-            mSession.dispatchTouchEvent(motionEventType, System_Delegate.nanoTime(), x, y);
+            mSession.dispatchTouchEvent(motionEventType, SystemClock_Delegate.uptimeNanos(), x, y);
         });
     }
 
     public void triggerKeyEvent(java.awt.event.KeyEvent event) {
-        execute(() -> mSession.dispatchKeyEvent(event, System_Delegate.nanoTime()));
+        execute(() -> mSession.dispatchKeyEvent(event, SystemClock_Delegate.uptimeNanos()));
     }
 
     @Override
     public void execute(Runnable r) {
         if (mSession != null) {
             try {
-                Looper_Accessor.setupThread(mSession);
+                setupThread();
                 mLastResult = mSession.acquire(RenderParams.DEFAULT_TIMEOUT);
                 if (mLastResult.isSuccess()) {
                     r.run();
@@ -209,7 +229,7 @@ public class BridgeRenderSession extends RenderSession {
                 }
             } finally {
                 mSession.release();
-                Looper_Accessor.cleanupThread();
+                cleanupThread();
             }
         }
     }
