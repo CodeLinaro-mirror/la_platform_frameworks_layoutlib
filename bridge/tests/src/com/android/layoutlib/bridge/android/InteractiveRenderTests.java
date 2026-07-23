@@ -19,6 +19,7 @@ package com.android.layoutlib.bridge.android;
 import com.android.ide.common.rendering.api.RenderSession;
 import com.android.ide.common.rendering.api.SessionParams;
 import com.android.ide.common.rendering.api.ViewInfo;
+import com.android.layoutlib.bridge.SessionInteractiveData;
 import com.android.layoutlib.bridge.intensive.setup.LayoutPullParser;
 import com.android.layoutlib.bridge.intensive.setup.LayoutlibBridgeClientCallback;
 
@@ -46,6 +47,7 @@ public class InteractiveRenderTests extends InteractiveTestBase {
     @After
     public void cleanup() {
         endSession();
+        SessionInteractiveData.sLastSessionTime.remove();
     }
 
     @Test
@@ -73,6 +75,7 @@ public class InteractiveRenderTests extends InteractiveTestBase {
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
                 .setCallback(layoutLibCallback)
+                .disableDecoration()
                 .build();
 
         // 2. Start the interactive session
@@ -93,11 +96,16 @@ public class InteractiveRenderTests extends InteractiveTestBase {
             button.setOnClickListener(v -> mButtonClicked = true);
         });
 
-        // 4. Simulate a click event
-        // coordinates (180, 288) hit the center of the button
-        dispatchTouchEvent(RenderSession.TouchEventType.PRESS, 180, 288);
+        // 4. Simulate a click event using exact screen center of the button
+        int[] buttonLoc = new int[2];
+        View btnView = (View) mSession.getRootViews().getFirst()
+                .getChildren().getFirst().getViewObject();
+        btnView.getLocationOnScreen(buttonLoc);
+        int clickX = buttonLoc[0] + btnView.getWidth() / 2;
+        int clickY = buttonLoc[1] + btnView.getHeight() / 2;
+        dispatchTouchEvent(RenderSession.TouchEventType.PRESS, clickX, clickY);
         advanceTime(TimeUnit.MILLISECONDS.toNanos(100));
-        dispatchTouchEvent(RenderSession.TouchEventType.RELEASE, 180, 288);
+        dispatchTouchEvent(RenderSession.TouchEventType.RELEASE, clickX, clickY);
         advanceTime(TimeUnit.MILLISECONDS.toNanos(100));
 
         // 5. Verify listener was called

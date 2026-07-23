@@ -16,12 +16,13 @@
 
 package com.android.layoutlib.bridge.android;
 
+import com.android.layoutlib.bridge.BridgeRenderSession;
+
 import org.junit.AfterClass;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
 import android.os.Looper;
-import android.os.Looper_Accessor;
 
 import java.util.Map;
 
@@ -36,7 +37,7 @@ public class DynamicRenderResourcesTest extends RenderTestBase {
 
     @AfterClass
     public static void tearDown() {
-        Looper_Accessor.cleanupThread();
+        BridgeRenderSession.cleanupThread();
     }
 
     @Test

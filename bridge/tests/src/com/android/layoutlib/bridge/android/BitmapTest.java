@@ -17,6 +17,7 @@
 package com.android.layoutlib.bridge.android;
 
 import com.android.ide.common.rendering.api.SessionParams;
+import com.android.layoutlib.bridge.BridgeRenderSession;
 import com.android.layoutlib.bridge.impl.RenderAction;
 import com.android.layoutlib.bridge.impl.RenderActionTestUtil;
 import com.android.layoutlib.bridge.intensive.LayoutLibTestCallback;
@@ -35,7 +36,6 @@ import android.graphics.BitmapFactory;
 import android.graphics.ImageDecoder;
 import android.graphics.ImageDecoder.Source;
 import android.os.Looper;
-import android.os.Looper_Accessor;
 import android.util.DisplayMetrics;
 
 import java.awt.image.BufferedImage;
@@ -55,7 +55,7 @@ public class BitmapTest extends RenderTestBase {
 
     @AfterClass
     public static void tearDown() {
-        Looper_Accessor.cleanupThread();
+        BridgeRenderSession.cleanupThread();
     }
 
     @Test

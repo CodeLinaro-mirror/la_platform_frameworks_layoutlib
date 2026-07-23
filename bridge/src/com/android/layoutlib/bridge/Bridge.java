@@ -49,7 +49,6 @@ import android.graphics.fonts.SystemFonts_Delegate;
 import android.hardware.input.IInputManager;
 import android.hardware.input.InputManagerGlobal;
 import android.icu.util.ULocale;
-import android.os.Looper_Accessor;
 import android.os.SystemProperties;
 import android.text.Hyphenator;
 import android.util.ArrayMap;
@@ -81,8 +80,8 @@ import libcore.io.MemoryMappedFile_Delegate;
 
 import static android.graphics.Typeface.DEFAULT_FAMILY;
 import static android.graphics.Typeface.RESOLVE_BY_FONT_TABLE;
-
 import static com.android.ide.common.rendering.api.Result.Status.ERROR_UNKNOWN;
+import static com.android.layoutlib.bridge.BridgeRenderSession.cleanupThread;
 
 /**
  * Main entry point of the LayoutLib Bridge.
@@ -489,7 +488,7 @@ public final class Bridge extends com.android.ide.common.rendering.api.Bridge {
                 }
             } finally {
                 scene.release();
-                Looper_Accessor.cleanupThread();
+                cleanupThread();
             }
 
             return new BridgeRenderSession(scene, lastResult);
@@ -517,7 +516,7 @@ public final class Bridge extends com.android.ide.common.rendering.api.Bridge {
                 }
             } finally {
                 action.release();
-                Looper_Accessor.cleanupThread();
+                cleanupThread();
             }
 
             return lastResult;
