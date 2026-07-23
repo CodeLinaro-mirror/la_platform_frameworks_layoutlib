@@ -20,6 +20,8 @@ import com.android.internal.lang.System_Delegate;
 import com.android.layoutlib.bridge.impl.DelegateManager;
 import com.android.tools.layoutlib.annotations.LayoutlibDelegate;
 
+import java.util.concurrent.TimeUnit;
+
 /**
  * Delegate implementing the native methods of android.os.SystemClock
  *
@@ -40,7 +42,7 @@ public class SystemClock_Delegate {
      */
     @LayoutlibDelegate
     public static long uptimeMillis() {
-        return System_Delegate.currentTimeMillis() - System_Delegate.bootTimeMillis();
+        return TimeUnit.NANOSECONDS.toMillis(uptimeNanos());
     }
 
     /**
@@ -50,7 +52,7 @@ public class SystemClock_Delegate {
      */
     @LayoutlibDelegate
     /*package*/ static long elapsedRealtime() {
-        return System_Delegate.currentTimeMillis() - System_Delegate.bootTimeMillis();
+        return TimeUnit.NANOSECONDS.toMillis(elapsedRealtimeNanos());
     }
 
     /**
@@ -59,8 +61,8 @@ public class SystemClock_Delegate {
      * @return nanoseconds of non-sleep uptime since boot.
      */
     @LayoutlibDelegate
-    /*package*/ static long uptimeNanos() {
-        return System_Delegate.nanoTime() - System_Delegate.bootTime();
+    public static long uptimeNanos() {
+        return System_Delegate.nanoTime();
     }
 
     /**
@@ -70,7 +72,7 @@ public class SystemClock_Delegate {
      */
     @LayoutlibDelegate
     /*package*/ static long elapsedRealtimeNanos() {
-        return System_Delegate.nanoTime() - System_Delegate.bootTime();
+        return System_Delegate.nanoTime();
     }
 
     /**
@@ -80,7 +82,7 @@ public class SystemClock_Delegate {
      */
     @LayoutlibDelegate
     /*package*/ static long currentThreadTimeMillis() {
-        return System_Delegate.currentTimeMillis();
+        return elapsedRealtime();
     }
 
     /**
@@ -92,7 +94,7 @@ public class SystemClock_Delegate {
      */
     @LayoutlibDelegate
     /*package*/ static long currentThreadTimeMicro() {
-        return System_Delegate.currentTimeMillis() * 1000;
+        return TimeUnit.MILLISECONDS.toMicros(currentThreadTimeMillis());
     }
 
     /**
@@ -104,6 +106,6 @@ public class SystemClock_Delegate {
      */
     @LayoutlibDelegate
     /*package*/ static long currentTimeMicro() {
-        return elapsedRealtime() * 1000;
+        return TimeUnit.MILLISECONDS.toMicros(System_Delegate.currentTimeMillis());
     }
 }
