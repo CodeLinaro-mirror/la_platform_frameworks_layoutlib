@@ -1823,7 +1823,6 @@ public class RenderTests extends RenderTestBase {
                 .disableDecoration()
                 .build();
 
-        System_Delegate.setBootTimeNanos(TimeUnit.MILLISECONDS.toNanos(871732800000L));
         System_Delegate.setNanosTime(TimeUnit.MILLISECONDS.toNanos(871732800000L));
         RenderSession session = sBridge.createSession(params);
 
@@ -2461,7 +2460,6 @@ public class RenderTests extends RenderTestBase {
                 .setCallback(layoutLibCallback)
                 .build();
 
-        System_Delegate.setBootTimeNanos(TimeUnit.MILLISECONDS.toNanos(871732800000L));
         System_Delegate.setNanosTime(TimeUnit.MILLISECONDS.toNanos(871732800000L));
         RenderSession session = sBridge.createSession(params);
         session.setElapsedFrameTimeNanos(TimeUnit.SECONDS.toNanos(2));
@@ -2500,7 +2498,6 @@ public class RenderTests extends RenderTestBase {
                 .setFlag(RenderParamsFlags.FLAG_KEY_DISABLE_BITMAP_CACHING, true)
                 .build();
 
-        System_Delegate.setBootTimeNanos(TimeUnit.MILLISECONDS.toNanos(871732800000L));
         System_Delegate.setNanosTime(TimeUnit.MILLISECONDS.toNanos(871732800000L));
         RenderSession session = sBridge.createSession(params);
         session.setElapsedFrameTimeNanos(TimeUnit.SECONDS.toNanos(2));

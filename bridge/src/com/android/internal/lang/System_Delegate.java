@@ -27,7 +27,6 @@ import static com.android.layoutlib.bridge.impl.RenderAction.getCurrentContext;
  *
  * @see ReplaceMethodCallsAdapter
  */
-@SuppressWarnings("unused")
 public class System_Delegate {
     public static void log(String message) {
         // ignore.
@@ -44,12 +43,7 @@ public class System_Delegate {
         }
     }
 
-    public static void setBootTimeNanos(long nanos) {
-        BridgeContext context = getCurrentContext();
-        if (context != null) {
-            context.getSessionInteractiveData().setBootNanosTime(nanos);
-        }
-    }
+    public static void setBootTimeNanos(long nanos) {}
 
     public static long nanoTime() {
         BridgeContext context = getCurrentContext();
@@ -59,20 +53,10 @@ public class System_Delegate {
         return 0;
     }
 
+    private static final long BASE_WALL_TIME_MILLIS = 871731240000L;
+
     public static long currentTimeMillis() {
-        return TimeUnit.NANOSECONDS.toMillis(nanoTime());
-    }
-
-    public static long bootTime() {
-        BridgeContext context = getCurrentContext();
-        if (context != null) {
-            return context.getSessionInteractiveData().getBootNanosTime();
-        }
-        return 0;
-    }
-
-    public static long bootTimeMillis() {
-        return TimeUnit.NANOSECONDS.toMillis(bootTime());
+        return BASE_WALL_TIME_MILLIS + TimeUnit.NANOSECONDS.toMillis(nanoTime());
     }
 
     // This is no-op since layoutlib infrastructure loads all the native libraries.
