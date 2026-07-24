@@ -39,7 +39,6 @@ public class NativeConfig {
             "android.content.res.AssetManager#getAssignedPackageIdentifiers",
             "android.content.res.AssetManager#nativeCreate",
             "android.content.res.AssetManager#nativeDestroy",
-            "android.content.res.AssetManager#nativeGetThemeFreeFunction",
             "android.content.res.AssetManager#nativeThemeCreate",
             "android.content.res.Resources#getAnimation",
             "android.content.res.Resources#getAttributeSetSourceResId",

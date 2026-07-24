@@ -21,7 +21,6 @@ import com.android.tools.layoutlib.annotations.LayoutlibDelegate;
 
 import android.util.SparseArray;
 
-import libcore.util.NativeAllocationRegistry_Delegate;
 
 /**
  * Delegate used to provide implementation of a select few native methods of {@link AssetManager}
@@ -36,7 +35,6 @@ public class AssetManager_Delegate {
 
     private static final DelegateManager<AssetManager_Delegate> sManager =
             new DelegateManager<>(AssetManager_Delegate.class);
-    private static long sFinalizer = -1;
 
     // ---- delegate methods. ----
 
@@ -57,16 +55,6 @@ public class AssetManager_Delegate {
                 .addNewDelegate(new Resources_Theme_Delegate());
     }
 
-    @LayoutlibDelegate
-    /*package*/ static long nativeGetThemeFreeFunction() {
-        synchronized (AssetManager_Delegate.class) {
-            if (sFinalizer == -1) {
-                sFinalizer = NativeAllocationRegistry_Delegate.createFinalizer(
-                        Resources_Theme_Delegate.getDelegateManager()::removeJavaReferenceFor);
-            }
-        }
-        return sFinalizer;
-    }
 
     @LayoutlibDelegate
     /*package*/ static SparseArray<String> getAssignedPackageIdentifiers(AssetManager manager) {
