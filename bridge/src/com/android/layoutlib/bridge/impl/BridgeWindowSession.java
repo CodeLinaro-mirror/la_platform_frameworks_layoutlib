@@ -20,6 +20,7 @@ import android.annotation.NonNull;
 import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.util.DisplayMetrics;
+import android.view.AddWindowResult;
 import android.view.Gravity;
 import android.view.IWindow;
 import android.view.IWindowSession;
@@ -41,15 +42,14 @@ public class BridgeWindowSession extends IWindowSession.Default {
     }
 
     @Override
-    public int addToDisplayAsUser(IWindow window, WindowManager.LayoutParams attrs,
-            int viewVisibility, int displayId, int userId, int requestedVisibleTypes,
-            android.view.AddWindowResult outResult) {
-        if (outResult != null) {
-            outResult.relayoutResult = new WindowRelayoutResult();
-            DisplayMetrics metrics = RenderAction.getCurrentContext().getMetrics();
-            populateRelayoutResult(metrics, outResult.relayoutResult);
-        }
-        return WindowManagerGlobal.ADD_OKAY | WindowManagerGlobal.ADD_FLAG_APP_VISIBLE;
+    public AddWindowResult addToDisplayAsUser(IWindow window, WindowManager.LayoutParams attrs,
+            int viewVisibility, int displayId, int userId, int requestedVisibleTypes) {
+        AddWindowResult result = new AddWindowResult();
+        result.relayoutResult = new WindowRelayoutResult();
+        DisplayMetrics metrics = RenderAction.getCurrentContext().getMetrics();
+        populateRelayoutResult(metrics, result.relayoutResult);
+        result.returnCode = WindowManagerGlobal.ADD_OKAY | WindowManagerGlobal.ADD_FLAG_APP_VISIBLE;
+        return result;
     }
 
     @Override
