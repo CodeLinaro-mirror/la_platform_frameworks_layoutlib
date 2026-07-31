@@ -176,7 +176,7 @@ public class BridgePowerManager implements IPowerManager {
     }
 
     @Override
-    public void nap(long arg0) throws RemoteException {
+    public void nap(long arg0, int arg1) throws RemoteException {
         // pass for now.
     }
 

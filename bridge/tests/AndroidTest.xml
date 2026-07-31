@@ -27,7 +27,8 @@
 
         <option name="java-flags" value="-Dnative.lib.path=../../lib64" />
         <option name="java-flags" value="-Dtest_app.apk=LayoutlibTestApplication.apk" />
-        <option name="java-flags" value="-Dplatform.res.dir=../../../common/obj/PACKAGING/layoutlib-res_intermediates" />
+        <option name="java-flags" value="-Dplatform.res.zip=../../../../soong/.intermediates/frameworks/layoutlib/layoutlib-res/linux_glibc_common/gen/res.zip" />
+        <option name="java-flags" value="-Dbase.dir=../../../common/obj/PACKAGING" />
         <option name="java-flags" value="-Dicu.data.path=../../com.android.i18n/etc/icu/icudt78l.dat" />
         <option name="java-flags" value="-Dfont.dir=../../../common/obj/PACKAGING/fonts_intermediates" />
         <option name="java-flags" value="-Dhyphen.data.dir=../../../common/obj/PACKAGING/hyphen_intermediates" />
@@ -35,6 +36,7 @@
         <option name="java-flags" value="-Dbuild.prop.dir=../../../common/obj/PACKAGING/layoutlib-build-prop_intermediates" />
 
         <option name="java-flags" value="--add-modules=jdk.compiler"/>
+        <option name="java-flags" value="--add-opens=java.base/jdk.internal.ref=ALL-UNNAMED"/>
         <option name="java-flags" value="--add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED"/>
         <option name="java-flags" value="--add-exports=jdk.compiler/com.sun.tools.javac.code=ALL-UNNAMED"/>
         <option name="java-flags" value="--add-exports=jdk.compiler/com.sun.tools.javac.comp=ALL-UNNAMED"/>
