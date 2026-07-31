@@ -31,7 +31,7 @@ TEST_JARS="${HOST_LIBRARIES}/framework/layoutlib-tests.jar"
 DEBUGGER=' '
 
 set -x
-${STUDIO_JDK}/bin/java -ea $DEBUGGER \
+${STUDIO_JDK}/bin/java --add-opens=java.base/jdk.internal.ref=ALL-UNNAMED -ea $DEBUGGER \
     -Dnative.lib.path=${NATIVE_LIBRARIES} \
     -Dfont.dir=${PACKAGING}/fonts_intermediates \
     -Dicu.data.path=${ICU_DATA_PATH} \
