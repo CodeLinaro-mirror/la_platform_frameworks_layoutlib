@@ -114,6 +114,7 @@ java_genrule_host {
     tools: [
         "soong_zip",
         "aapt2",
+        "zipsync",
     ],
     tool_files: ["generate_layoutlib_res.sh"],
     srcs: [
@@ -128,6 +129,7 @@ java_genrule_host {
         "$(location :framework-res-dynamiccolors-zip) " +
         "$(location aapt2) " +
         "$(location soong_zip) " +
+        "$(location zipsync) " +
         "$(genDir) " +
         "$(out)",
     dist: {
