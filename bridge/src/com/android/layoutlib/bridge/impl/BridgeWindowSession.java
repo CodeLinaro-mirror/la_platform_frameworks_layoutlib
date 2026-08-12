@@ -48,7 +48,8 @@ public class BridgeWindowSession extends IWindowSession.Default {
         result.relayoutResult = new WindowRelayoutResult();
         DisplayMetrics metrics = RenderAction.getCurrentContext().getMetrics();
         populateRelayoutResult(metrics, result.relayoutResult);
-        result.returnCode = WindowManagerGlobal.ADD_OKAY | WindowManagerGlobal.ADD_FLAG_APP_VISIBLE;
+        result.returnCode = WindowManagerGlobal.ADD_OKAY;
+        result.appVisible = true;
         return result;
     }
 
