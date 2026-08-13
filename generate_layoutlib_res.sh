@@ -31,9 +31,9 @@ set -e
 # 5: The Soong generator directory (genDir)
 # 6: The target output zip path (out)
 
-if [ "$#" -ne 6 ]; then
-    echo "Error: Expected exactly 6 arguments, but got $#."
-    echo "Usage: $0 <sdk_platforms_data_res> <framework_res_dynamiccolors_zip> <aapt2_path> <soong_zip_path> <genDir> <out>"
+if [ "$#" -ne 7 ]; then
+    echo "Error: Expected exactly 7 arguments, but got $#."
+    echo "Usage: $0 <sdk_platforms_data_res> <framework_res_dynamiccolors_zip> <aapt2_path> <soong_zip_path> <zipsync_path> <genDir> <out>"
     exit 1
 fi
 
@@ -41,19 +41,24 @@ SDK_PLATFORMS_DATA_RES="$1"
 FRAMEWORK_RES_DYNAMICCOLORS_ZIP="$2"
 AAPT2="$3"
 SOONG_ZIP="$4"
-GEN_DIR="$5"
-OUT="$6"
+ZIPSYNC="$5"
+GEN_DIR="$6"
+OUT="$7"
 
 # ==============================================================================
 # 1. Resource Preparation
 # ==============================================================================
 prepare_base_resources() {
     echo "=== [1/4] Extracting and filtering base SDK and dynamic resources ==="
-    # Extract base platform data resources to the generator directory.
-    unzip -q -o "${SDK_PLATFORMS_DATA_RES}" -d "${GEN_DIR}"
+    # Extract base platform data resources to a subdirectory.
+    "${ZIPSYNC}" -d "${GEN_DIR}/sdk_data" "${SDK_PLATFORMS_DATA_RES}"
+    mkdir -p "${GEN_DIR}/data"
+    cp -r "${GEN_DIR}/sdk_data/data"/* "${GEN_DIR}/data/"
 
-    # Extract dynamic colors framework resources directly into the main resources folder.
-    unzip -q -o "${FRAMEWORK_RES_DYNAMICCOLORS_ZIP}" -d "${GEN_DIR}/data/res"
+    # Extract dynamic colors framework resources into a subdirectory.
+    "${ZIPSYNC}" -d "${GEN_DIR}/dyn_data" "${FRAMEWORK_RES_DYNAMICCOLORS_ZIP}"
+    mkdir -p "${GEN_DIR}/data/res"
+    cp -r "${GEN_DIR}/dyn_data"/* "${GEN_DIR}/data/res/"
 
     # Delete configuration resources that are mobile country code (mcc)
     # or mobile network code (mnc) specific, as they are not needed by layoutlib.
@@ -97,7 +102,7 @@ process_9patch_assets() {
 
     # Extract the linked compiled APK to retrieve the processed 9-patch PNGs.
     mkdir -p "${compiled_apk_dir}"
-    unzip -q -d "${compiled_apk_dir}" "${GEN_DIR}/compiled.apk"
+    "${ZIPSYNC}" -d "${compiled_apk_dir}" "${GEN_DIR}/compiled.apk"
 
     # Post-process compiled asset directory/file names
     sanitize_compiled_assets "${compiled_apk_dir}"
