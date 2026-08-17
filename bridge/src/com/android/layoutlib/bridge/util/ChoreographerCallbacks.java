@@ -76,13 +76,13 @@ public class ChoreographerCallbacks {
         }
     }
 
-    public void execute(long currentTimeNanos, @NotNull ILayoutLog logger) {
+    public void execute(long uptimeNanos, @NotNull ILayoutLog logger) {
         List<Callback> toExecute;
         synchronized (mCallbacks) {
             int idx = 0;
-            long currentTimeMs = currentTimeNanos / TimeUtils.NANOS_PER_MS;
+            long uptimeMs = uptimeNanos / TimeUtils.NANOS_PER_MS;
             while (idx < mCallbacks.size()) {
-                if (mCallbacks.get(idx).mDueTime > currentTimeMs) {
+                if (mCallbacks.get(idx).mDueTime > uptimeMs) {
                     break;
                 } else {
                     ++idx;
@@ -94,7 +94,7 @@ public class ChoreographerCallbacks {
 
         // We run the callbacks outside of the synchronized block to avoid deadlocks caused by
         // callbacks calling back into ChoreographerCallbacks.
-        toExecute.forEach(p -> executeSafely(p.mAction, currentTimeNanos, logger));
+        toExecute.forEach(p -> executeSafely(p.mAction, uptimeNanos, logger));
     }
 
     public void clear() {

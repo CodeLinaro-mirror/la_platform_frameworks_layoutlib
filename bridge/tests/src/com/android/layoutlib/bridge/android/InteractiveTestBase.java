@@ -42,8 +42,6 @@ public abstract class InteractiveTestBase extends RenderTestBase {
      * Starts an interactive session with the given parameters.
      */
     public void startSession(@NotNull SessionParams params) {
-        // Set boot time similar to BridgeClient
-        System_Delegate.setBootTimeNanos(TimeUnit.MILLISECONDS.toNanos(871732800000L));
         System_Delegate.setNanosTime(TimeUnit.MILLISECONDS.toNanos(871732800000L));
 
         mSession = sBridge.createSession(params);
@@ -64,6 +62,7 @@ public abstract class InteractiveTestBase extends RenderTestBase {
             mSession.dispose();
             mSession = null;
         }
+
     }
 
     /**

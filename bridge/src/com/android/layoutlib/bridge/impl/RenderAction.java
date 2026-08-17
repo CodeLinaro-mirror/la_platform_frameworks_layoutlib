@@ -44,6 +44,9 @@ import android.os.LocaleList;
 import android.os.SystemProperties;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
+import android.view.Choreographer;
+import android.view.Choreographer_Accessor;
+import android.view.animation.AnimationUtils_Accessor;
 import android.view.IWindowManager;
 import android.view.IWindowManagerImpl;
 import android.view.ViewConfiguration_Accessor;
@@ -101,6 +104,7 @@ public abstract class RenderAction<T extends RenderParams> {
 
     private final T mParams;
     private final Looper mLooper;
+    private final Choreographer mChoreographer;
 
     protected boolean mConfigurationUpdated;
 
@@ -130,11 +134,18 @@ public abstract class RenderAction<T extends RenderParams> {
                 }
             }
         }
+        AnimationUtils_Accessor.cleanupThread();
+        Choreographer_Accessor.cleanupThread();
         mLooper = Looper.myLooper();
+        mChoreographer = Choreographer.getInstance();
     }
 
     public Looper getLooper() {
         return mLooper;
+    }
+
+    public Choreographer getChoreographer() {
+        return mChoreographer;
     }
 
     /**
@@ -550,5 +561,7 @@ public abstract class RenderAction<T extends RenderParams> {
         if (sCurrentContext == mContext) {
             sCurrentContext = null;
         }
+
+        Choreographer_Accessor.dispose(mChoreographer);
     }
 }

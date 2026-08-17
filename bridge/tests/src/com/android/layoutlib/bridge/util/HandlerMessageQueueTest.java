@@ -16,13 +16,14 @@
 
 package com.android.layoutlib.bridge.util;
 
+import com.android.layoutlib.bridge.BridgeRenderSession;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
 import android.os.Handler;
 import android.os.Looper;
-import android.os.Looper_Accessor;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -119,6 +120,6 @@ public class HandlerMessageQueueTest {
 
     @After
     public void tearDown() {
-        Looper_Accessor.cleanupThread();
+        BridgeRenderSession.cleanupThread();
     }
 }

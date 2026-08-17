@@ -18,6 +18,7 @@
 package android.provider;
 
 import com.android.ide.common.rendering.api.SessionParams;
+import com.android.layoutlib.bridge.BridgeRenderSession;
 import com.android.layoutlib.bridge.android.BridgeContentResolver;
 import com.android.layoutlib.bridge.android.BridgeContext;
 import com.android.layoutlib.bridge.android.RenderTestBase;
@@ -32,7 +33,6 @@ import org.junit.Test;
 import android.content.ContentResolver;
 import android.content.res.Configuration;
 import android.os.Looper;
-import android.os.Looper_Accessor;
 import android.provider.Settings.SettingNotFoundException;
 import android.util.DisplayMetrics;
 
@@ -50,7 +50,7 @@ public class Settings_System_DelegateTest extends RenderTestBase {
 
     @AfterClass
     public static void tearDown() {
-        Looper_Accessor.cleanupThread();
+        BridgeRenderSession.cleanupThread();
     }
 
     @Test
