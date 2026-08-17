@@ -19,6 +19,8 @@ package com.android.layoutlib.bridge.android;
 import com.android.ide.common.rendering.api.RenderSession;
 import com.android.ide.common.rendering.api.SessionParams;
 import com.android.ide.common.rendering.api.ViewInfo;
+import com.android.internal.lang.System_Delegate;
+import com.android.layoutlib.bridge.SessionInteractiveData;
 import com.android.layoutlib.bridge.intensive.setup.LayoutPullParser;
 import com.android.layoutlib.bridge.intensive.setup.LayoutlibBridgeClientCallback;
 
@@ -26,8 +28,11 @@ import com.android.layoutlib.bridge.intensive.setup.LayoutlibBridgeClientCallbac
 import org.junit.After;
 import org.junit.Test;
 
+import android.os.Handler;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.Choreographer;
+import android.view.animation.AnimationUtils;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -43,6 +48,7 @@ import java.util.concurrent.TimeUnit;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -55,6 +61,7 @@ public class InteractiveRenderTests extends InteractiveTestBase {
     @After
     public void cleanup() {
         endSession();
+        SessionInteractiveData.sLastSessionTime.remove();
     }
 
     @Test
@@ -81,6 +88,7 @@ public class InteractiveRenderTests extends InteractiveTestBase {
         SessionParams params = getSessionParamsBuilder()
                 .setParser(parser)
                 .setCallback(layoutLibCallback)
+                .disableDecoration()
                 .build();
 
         // 2. Start the interactive session
@@ -101,11 +109,16 @@ public class InteractiveRenderTests extends InteractiveTestBase {
             button.setOnClickListener(v -> mButtonClicked = true);
         });
 
-        // 4. Simulate a click event
-        // coordinates (180, 288) hit the center of the button
-        dispatchTouchEvent(RenderSession.TouchEventType.PRESS, 180, 288);
+        // 4. Simulate a click event using exact screen center of the button
+        int[] buttonLoc = new int[2];
+        View btnView = (View) mSession.getRootViews().getFirst()
+                .getChildren().getFirst().getViewObject();
+        btnView.getLocationOnScreen(buttonLoc);
+        int clickX = buttonLoc[0] + btnView.getWidth() / 2;
+        int clickY = buttonLoc[1] + btnView.getHeight() / 2;
+        dispatchTouchEvent(RenderSession.TouchEventType.PRESS, clickX, clickY);
         advanceTime(TimeUnit.MILLISECONDS.toNanos(100));
-        dispatchTouchEvent(RenderSession.TouchEventType.RELEASE, 180, 288);
+        dispatchTouchEvent(RenderSession.TouchEventType.RELEASE, clickX, clickY);
         advanceTime(TimeUnit.MILLISECONDS.toNanos(100));
 
         // 5. Verify listener was called
@@ -134,7 +147,8 @@ public class InteractiveRenderTests extends InteractiveTestBase {
                         "com.android.layoutlib.test.myapplication", mIdManager);
 
         SessionParams params =
-                getSessionParamsBuilder().setParser(parser).setCallback(layoutLibCallback).build();
+                getSessionParamsBuilder().setParser(parser).setCallback(layoutLibCallback).disableDecoration()
+                        .build();
 
         // 2. Start the interactive session
         startSession(params);
@@ -143,23 +157,29 @@ public class InteractiveRenderTests extends InteractiveTestBase {
 
         // 3. Add touch listener
         mSession.execute(() -> {
-            View view =
-                    (View) mSession.getRootViews().getFirst().getChildren()
-                            .getFirst().getViewObject();
+            ViewInfo rootInfo = mSession.getRootViews().getFirst();
+            ViewInfo viewInfo = rootInfo.getChildren().getFirst();
+            View view = (View) viewInfo.getViewObject();
             view.setOnTouchListener((v, event) -> {
                 events.add(MotionEvent.obtain(event));
                 return true;
             });
         });
 
-        // 4. Simulate a drag event
-        dispatchTouchEvent(RenderSession.TouchEventType.PRESS, 50, 50);
+        // 4. Simulate a drag event using exact screen coordinates of touch_view
+        int[] viewLoc = new int[2];
+        View targetView = (View) mSession.getRootViews().getFirst()
+                .getChildren().getFirst().getViewObject();
+        targetView.getLocationOnScreen(viewLoc);
+        int startX = viewLoc[0] + 50;
+        int startY = viewLoc[1] + 50;
+        dispatchTouchEvent(RenderSession.TouchEventType.PRESS, startX, startY);
         advanceTime(TimeUnit.MILLISECONDS.toNanos(100));
-        dispatchTouchEvent(RenderSession.TouchEventType.DRAG, 60, 60);
+        dispatchTouchEvent(RenderSession.TouchEventType.DRAG, startX + 10, startY + 10);
         advanceTime(TimeUnit.MILLISECONDS.toNanos(100));
-        dispatchTouchEvent(RenderSession.TouchEventType.DRAG, 70, 70);
+        dispatchTouchEvent(RenderSession.TouchEventType.DRAG, startX + 20, startY + 20);
         advanceTime(TimeUnit.MILLISECONDS.toNanos(100));
-        dispatchTouchEvent(RenderSession.TouchEventType.RELEASE, 70, 70);
+        dispatchTouchEvent(RenderSession.TouchEventType.RELEASE, startX + 20, startY + 20);
         advanceTime(TimeUnit.MILLISECONDS.toNanos(100));
 
         // 5. Verify events
@@ -196,7 +216,8 @@ public class InteractiveRenderTests extends InteractiveTestBase {
                         "com.android.layoutlib.test.myapplication", mIdManager);
 
         SessionParams params =
-                getSessionParamsBuilder().setParser(parser).setCallback(layoutLibCallback).build();
+                getSessionParamsBuilder().setParser(parser).setCallback(layoutLibCallback).disableDecoration()
+                        .build();
 
         // 2. Start the interactive session
         startSession(params);
@@ -223,8 +244,8 @@ public class InteractiveRenderTests extends InteractiveTestBase {
             });
         });
 
-        // 4. Simulate key events
-        Component dummy = new java.awt.Button();
+        // 4. Simulate key events using a lightweight component (avoid AWT peer timeout)
+        Component dummy = new java.awt.Component() {};
         mSession.triggerKeyEvent(
                 new KeyEvent(dummy, KeyEvent.KEY_PRESSED, 0, 0, KeyEvent.VK_A, 'a'));
         mSession.triggerKeyEvent(
@@ -239,6 +260,203 @@ public class InteractiveRenderTests extends InteractiveTestBase {
 
         // 5. Verify text
         assertEquals("ab", textReceived.toString());
+    }
+
+    @Test
+    public void testOneChoreographerPerSession() {
+        String layoutStr = "<FrameLayout xmlns:android=\"http://schemas.android.com/apk/res/android\"\n" +
+                "              android:layout_width=\"match_parent\"\n" +
+                "              android:layout_height=\"match_parent\"/>";
+
+        LayoutPullParser parser1 = LayoutPullParser.createFromString(layoutStr);
+        LayoutlibBridgeClientCallback callback1 =
+                new LayoutlibBridgeClientCallback(mDefaultClassLoader,
+                        "com.android.layoutlib.test.myapplication", mIdManager);
+        SessionParams params1 = getSessionParamsBuilder()
+                .setParser(parser1)
+                .setCallback(callback1)
+                .disableDecoration()
+                .build();
+
+        LayoutPullParser parser2 = LayoutPullParser.createFromString(layoutStr);
+        LayoutlibBridgeClientCallback callback2 =
+                new LayoutlibBridgeClientCallback(mDefaultClassLoader,
+                        "com.android.layoutlib.test.myapplication", mIdManager);
+        SessionParams params2 = getSessionParamsBuilder()
+                .setParser(parser2)
+                .setCallback(callback2)
+                .disableDecoration()
+                .build();
+
+        RenderSession session1 = sBridge.createSession(params1);
+        RenderSession session2 = sBridge.createSession(params2);
+
+        try {
+            Choreographer[] choreographers = new Choreographer[2];
+            session1.execute(() -> choreographers[0] = Choreographer.getInstance());
+            session2.execute(() -> choreographers[1] = Choreographer.getInstance());
+
+            assertNotNull("Session 1 choreographer should not be null", choreographers[0]);
+            assertNotNull("Session 2 choreographer should not be null", choreographers[1]);
+            assertNotSame("Each RenderSession must have its own distinct Choreographer instance",
+                    choreographers[0], choreographers[1]);
+        } finally {
+            session1.dispose();
+            session2.dispose();
+        }
+    }
+
+    @Test
+    public void testClockPerSessionIsolation() {
+        String layoutStr = "<FrameLayout xmlns:android=\"http://schemas.android.com/apk/res/android\"\n" +
+                "              android:layout_width=\"match_parent\"\n" +
+                "              android:layout_height=\"match_parent\"/>";
+
+        LayoutPullParser parser1 = LayoutPullParser.createFromString(layoutStr);
+        LayoutlibBridgeClientCallback callback1 =
+                new LayoutlibBridgeClientCallback(mDefaultClassLoader,
+                        "com.android.layoutlib.test.myapplication", mIdManager);
+        SessionParams params1 = getSessionParamsBuilder()
+                .setParser(parser1)
+                .setCallback(callback1)
+                .disableDecoration()
+                .build();
+
+        LayoutPullParser parser2 = LayoutPullParser.createFromString(layoutStr);
+        LayoutlibBridgeClientCallback callback2 =
+                new LayoutlibBridgeClientCallback(mDefaultClassLoader,
+                        "com.android.layoutlib.test.myapplication", mIdManager);
+        SessionParams params2 = getSessionParamsBuilder()
+                .setParser(parser2)
+                .setCallback(callback2)
+                .disableDecoration()
+                .build();
+
+        RenderSession session1 = sBridge.createSession(params1);
+        RenderSession session2 = sBridge.createSession(params2);
+
+        try {
+            session1.setSystemTimeNanos(1000L);
+            session2.setSystemTimeNanos(5000L);
+            session1.executeCallbacks(2000L);
+            session2.executeCallbacks(8000L);
+
+            long[] session1Nanos = new long[1];
+            long[] session2Nanos = new long[1];
+
+            session1.execute(() -> session1Nanos[0] = System_Delegate.nanoTime());
+            session2.execute(() -> session2Nanos[0] = System_Delegate.nanoTime());
+
+            assertEquals(2000L, session1Nanos[0]);
+            assertEquals(8000L, session2Nanos[0]);
+        } finally {
+            session1.dispose();
+            session2.dispose();
+        }
+    }
+
+    @Test
+    public void testCallbackExecutionUptimeTimebase() {
+        String layoutStr = "<FrameLayout xmlns:android=\"http://schemas.android.com/apk/res/android\"\n" +
+                "              android:layout_width=\"match_parent\"\n" +
+                "              android:layout_height=\"match_parent\"/>";
+
+        LayoutPullParser parser = LayoutPullParser.createFromString(layoutStr);
+        LayoutlibBridgeClientCallback callback =
+                new LayoutlibBridgeClientCallback(mDefaultClassLoader,
+                        "com.android.layoutlib.test.myapplication", mIdManager);
+        SessionParams params = getSessionParamsBuilder()
+                .setParser(parser)
+                .setCallback(callback)
+                .disableDecoration()
+                .build();
+
+        RenderSession session = sBridge.createSession(params);
+        try {
+            long bootTimeNanos = TimeUnit.MILLISECONDS.toNanos(871732800000L);
+            session.setSystemTimeNanos(bootTimeNanos);
+
+            boolean[] handlerExecuted = new boolean[1];
+            boolean[] frameExecuted = new boolean[1];
+            Handler[] handler = new Handler[1];
+
+            session.execute(() -> {
+                handler[0] = new Handler();
+                handler[0].postDelayed(() -> handlerExecuted[0] = true, 100);
+
+                Choreographer choreographer = Choreographer.getInstance();
+                choreographer.postCallbackDelayed(Choreographer.CALLBACK_ANIMATION,
+                        () -> frameExecuted[0] = true, null, 100);
+            });
+
+            // Advance by 50ms in nanoTime (uptime is 50ms, dueTime is 100ms)
+            session.executeCallbacks(bootTimeNanos + TimeUnit.MILLISECONDS.toNanos(50));
+            assertFalse("Handler callback executed too early", handlerExecuted[0]);
+            assertFalse("Choreographer callback executed too early", frameExecuted[0]);
+
+            // Advance by 150ms in nanoTime (uptime is 150ms, dueTime is 100ms)
+            session.executeCallbacks(bootTimeNanos + TimeUnit.MILLISECONDS.toNanos(150));
+            assertTrue("Handler callback should have executed", handlerExecuted[0]);
+            assertTrue("Choreographer callback should have executed", frameExecuted[0]);
+        } finally {
+            session.dispose();
+        }
+    }
+
+    @Test
+    public void testSecondSessionInteractiveNoDelay() {
+        String layoutStr = "<FrameLayout xmlns:android=\"http://schemas.android.com/apk/res/android\"\n" +
+                "              android:layout_width=\"match_parent\"\n" +
+                "              android:layout_height=\"match_parent\"/>";
+
+        LayoutPullParser parser1 = LayoutPullParser.createFromString(layoutStr);
+        LayoutlibBridgeClientCallback callback1 =
+                new LayoutlibBridgeClientCallback(mDefaultClassLoader,
+                        "com.android.layoutlib.test.myapplication", mIdManager);
+        SessionParams params1 = getSessionParamsBuilder()
+                .setParser(parser1)
+                .setCallback(callback1)
+                .disableDecoration()
+                .build();
+
+        LayoutPullParser parser2 = LayoutPullParser.createFromString(layoutStr);
+        LayoutlibBridgeClientCallback callback2 =
+                new LayoutlibBridgeClientCallback(mDefaultClassLoader,
+                        "com.android.layoutlib.test.myapplication", mIdManager);
+        SessionParams params2 = getSessionParamsBuilder()
+                .setParser(parser2)
+                .setCallback(callback2)
+                .disableDecoration()
+                .build();
+
+        RenderSession session1 = sBridge.createSession(params1);
+        try {
+            // Run session 1 up to 10,000 ms
+            session1.setSystemTimeNanos(TimeUnit.MILLISECONDS.toNanos(10000));
+            session1.executeCallbacks(TimeUnit.MILLISECONDS.toNanos(10000));
+        } finally {
+            session1.dispose();
+        }
+
+        // Create session 2 starting at 0 ms
+        RenderSession session2 = sBridge.createSession(params2);
+        try {
+            session2.setSystemTimeNanos(0);
+
+            boolean[] callbackExecuted = new boolean[1];
+            session2.execute(() -> {
+                Choreographer choreographer = Choreographer.getInstance();
+                choreographer.postCallbackDelayed(Choreographer.CALLBACK_ANIMATION,
+                        () -> callbackExecuted[0] = true, null, 16);
+            });
+
+            // Advance session 2 to 20ms: callback scheduled at 16ms should execute immediately
+            session2.executeCallbacks(TimeUnit.MILLISECONDS.toNanos(20));
+            assertTrue("Session 2 animation callback should have executed without delay",
+                    callbackExecuted[0]);
+        } finally {
+            session2.dispose();
+        }
     }
 }
 

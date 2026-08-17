@@ -20,6 +20,7 @@ import android.util.TimeUtils;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 
+import java.awt.GraphicsEnvironment;
 import java.awt.Toolkit;
 
 import static android.view.KeyEvent.KEYCODE_0;
@@ -243,14 +244,16 @@ public class KeyEventHandling {
         if (event.isShiftDown()) {
             metaState |= KeyEvent.META_SHIFT_ON;
         }
-        try {
-            if (Toolkit.getDefaultToolkit().getLockingKeyState(VK_CAPS_LOCK)) {
-                metaState |= KeyEvent.META_CAPS_LOCK_ON;
+        if (!GraphicsEnvironment.isHeadless()) {
+            try {
+                if (Toolkit.getDefaultToolkit().getLockingKeyState(VK_CAPS_LOCK)) {
+                    metaState |= KeyEvent.META_CAPS_LOCK_ON;
+                }
+                if (Toolkit.getDefaultToolkit().getLockingKeyState(VK_NUM_LOCK)) {
+                    metaState |= KeyEvent.META_NUM_LOCK_ON;
+                }
+            } catch (UnsupportedOperationException ignore) {
             }
-            if (Toolkit.getDefaultToolkit().getLockingKeyState(VK_NUM_LOCK)) {
-                metaState |= KeyEvent.META_NUM_LOCK_ON;
-            }
-        } catch (UnsupportedOperationException ignore) {
         }
         int keyEventType;
         if (event.getID() == java.awt.event.KeyEvent.KEY_PRESSED) {

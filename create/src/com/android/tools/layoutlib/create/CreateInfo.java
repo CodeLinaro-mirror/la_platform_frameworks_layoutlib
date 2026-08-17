@@ -360,7 +360,13 @@ public final class CreateInfo implements ICreateInfo {
         "android.view.Choreographer#mCallbackQueues", // required for tests only
         "android.view.Choreographer#mCallbacksRunning",
         "android.view.Choreographer#mFrameScheduled",
+        "android.view.Choreographer#mHandler",
+        "android.view.Choreographer#sThreadInstance",
+        "android.view.Choreographer#sMainInstance",
+        "android.view.Choreographer#sSfThreadInstance",
         "android.view.Choreographer$CallbackQueue#mHead", // required for tests only
+        "android.view.animation.AnimationUtils#sAnimationState",
+        "android.view.animation.AnimationUtils#sAnimationTime",
         "android.view.View#sAlwaysRemeasureExactly",
         "android.view.ViewRootImpl#mTmpFrames",
         "android.view.WindowManagerGlobal#mWindowViewsListenerGroup",

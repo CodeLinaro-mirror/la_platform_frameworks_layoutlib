@@ -17,6 +17,7 @@
 package com.android.layoutlib.bridge.android;
 
 import com.android.ide.common.rendering.api.SessionParams;
+import com.android.layoutlib.bridge.BridgeRenderSession;
 import com.android.layoutlib.bridge.impl.RenderAction;
 import com.android.layoutlib.bridge.impl.RenderActionTestUtil;
 import com.android.layoutlib.bridge.intensive.LayoutLibTestCallback;
@@ -34,7 +35,6 @@ import android.content.res.Configuration;
 import android.content.res.TypedArray;
 import android.graphics.Rect;
 import android.os.Looper;
-import android.os.Looper_Accessor;
 import android.os.PowerManager;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
@@ -60,7 +60,7 @@ public class BridgeContextTest extends RenderTestBase {
 
     @AfterClass
     public static void tearDown() {
-        Looper_Accessor.cleanupThread();
+        BridgeRenderSession.cleanupThread();
     }
 
     @Test
