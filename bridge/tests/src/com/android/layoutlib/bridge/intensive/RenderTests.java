@@ -1710,7 +1710,9 @@ public class RenderTests extends RenderTestBase {
                     <TextClock
                              android:layout_height="wrap_content"
                              android:layout_width="wrap_content"
-                             android:text="12:34"\
+                             android:timeZone="GMT+1"
+                             android:format12Hour="h:mm"
+                             android:format24Hour="H:mm"
                              android:textSize="18sp" />
                 </LinearLayout>
                 """;
