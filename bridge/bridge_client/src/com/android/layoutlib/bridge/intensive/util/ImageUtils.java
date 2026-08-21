@@ -21,9 +21,11 @@ import android.annotation.NonNull;
 import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Base64;
 
 import javax.imageio.ImageIO;
 
@@ -173,6 +175,13 @@ public class ImageUtils {
                 assertTrue(deleted);
             }
             ImageIO.write(deltaImage, "PNG", output);
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            ImageIO.write(deltaImage, "PNG", baos);
+            String base64 = Base64.getEncoder().encodeToString(baos.toByteArray());
+            System.out.println("=== FAILURE_IMAGE_START: delta-" + imageName + " ===");
+            System.out.println(base64);
+            System.out.println("=== FAILURE_IMAGE_END ===");
+            System.out.println("Decode image with: echo \"<base64_string>\" | base64 -d > delta.png\n");
             error += " - see details in file://" + output.getPath() + "\n";
             error = saveImageAndAppendMessage(image, error, relativePath);
             System.out.println(error);
