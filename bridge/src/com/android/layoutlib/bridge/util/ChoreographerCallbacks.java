@@ -20,6 +20,7 @@ import com.android.ide.common.rendering.api.ILayoutLog;
 import com.android.tools.layoutlib.annotations.NotNull;
 
 import android.os.SystemClock_Delegate;
+import android.util.SparseArray;
 import android.util.TimeUtils;
 import android.view.Choreographer;
 import android.view.Choreographer.FrameCallback;
@@ -30,6 +31,12 @@ import java.util.List;
 /**
  * Manages {@link android.view.Choreographer} callbacks. Keeps track of the currently active
  * callbacks and allows to execute callbacks if their time is due.
+ *
+ * <p>Callbacks are held in a separate queue per {@link android.view.Choreographer} callback type,
+ * mirroring the framework {@code Choreographer}, which indexes its {@code CallbackQueue[]} by the
+ * {@code CALLBACK_*} constant. Executing a given type therefore drains only the callbacks that
+ * were posted for that type, so a caller that drives several types within one frame runs each
+ * callback at most once per frame.
  */
 public class ChoreographerCallbacks {
     // Simple wrapper around ArrayList to be able to use protected removeRange method
@@ -51,45 +58,67 @@ public class ChoreographerCallbacks {
         }
     }
 
-    private final RangeList<Callback> mCallbacks = new RangeList<>();
+    private final SparseArray<RangeList<Callback>> mCallbacksByType = new SparseArray<>();
 
-    public void add(Object action, Object token, long delayMillis) {
-        synchronized (mCallbacks) {
+    /**
+     * Returns the queue for the given callback type, creating it on first use. Callers must hold
+     * the {@code mCallbacksByType} lock.
+     */
+    private RangeList<Callback> queueFor(int callbackType) {
+        RangeList<Callback> queue = mCallbacksByType.get(callbackType);
+        if (queue == null) {
+            queue = new RangeList<>();
+            mCallbacksByType.put(callbackType, queue);
+        }
+        return queue;
+    }
+
+    public void add(int callbackType, Object action, Object token, long delayMillis) {
+        synchronized (mCallbacksByType) {
+            RangeList<Callback> queue = queueFor(callbackType);
             int idx = 0;
             final long now = SystemClock_Delegate.uptimeMillis();
             final long dueTime = now + delayMillis;
-            while (idx < mCallbacks.size()) {
-                if (mCallbacks.get(idx).mDueTime > dueTime) {
+            while (idx < queue.size()) {
+                if (queue.get(idx).mDueTime > dueTime) {
                     break;
                 } else {
                     ++idx;
                 }
             }
-            mCallbacks.add(idx, new Callback(action, token, dueTime));
+            queue.add(idx, new Callback(action, token, dueTime));
         }
     }
 
-    public void remove(Object action, Object token) {
-        synchronized (mCallbacks) {
-            mCallbacks.removeIf(el -> (action == null || el.mAction == action)
+    public void remove(int callbackType, Object action, Object token) {
+        synchronized (mCallbacksByType) {
+            RangeList<Callback> queue = mCallbacksByType.get(callbackType);
+            if (queue == null) {
+                return;
+            }
+            queue.removeIf(el -> (action == null || el.mAction == action)
                     && (token == null || el.mToken == token));
         }
     }
 
-    public void execute(long uptimeNanos, @NotNull ILayoutLog logger) {
+    public void execute(int callbackType, long uptimeNanos, @NotNull ILayoutLog logger) {
         List<Callback> toExecute;
-        synchronized (mCallbacks) {
+        synchronized (mCallbacksByType) {
+            RangeList<Callback> queue = mCallbacksByType.get(callbackType);
+            if (queue == null || queue.isEmpty()) {
+                return;
+            }
             int idx = 0;
             long uptimeMs = uptimeNanos / TimeUtils.NANOS_PER_MS;
-            while (idx < mCallbacks.size()) {
-                if (mCallbacks.get(idx).mDueTime > uptimeMs) {
+            while (idx < queue.size()) {
+                if (queue.get(idx).mDueTime > uptimeMs) {
                     break;
                 } else {
                     ++idx;
                 }
             }
-            toExecute = new ArrayList<>(mCallbacks.subList(0, idx));
-            mCallbacks.removeFrontElements(idx);
+            toExecute = new ArrayList<>(queue.subList(0, idx));
+            queue.removeFrontElements(idx);
         }
 
         // We run the callbacks outside of the synchronized block to avoid deadlocks caused by
@@ -98,8 +127,8 @@ public class ChoreographerCallbacks {
     }
 
     public void clear() {
-        synchronized (mCallbacks) {
-            mCallbacks.clear();
+        synchronized (mCallbacksByType) {
+            mCallbacksByType.clear();
         }
     }
 

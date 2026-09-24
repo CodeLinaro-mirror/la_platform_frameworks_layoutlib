@@ -73,7 +73,7 @@ public class Choreographer_Delegate {
             Bridge.getLog().error(ILayoutLog.TAG_BROKEN,
                     "Callback with null action", null, null);
         }
-        context.getSessionInteractiveData().getChoreographerCallbacks().add(action,
+        context.getSessionInteractiveData().getChoreographerCallbacks().add(callbackType, action,
                 token, delayMillis);
     }
 
@@ -89,7 +89,8 @@ public class Choreographer_Delegate {
             // Ignore non-animation callbacks
             return;
         }
-        context.getSessionInteractiveData().getChoreographerCallbacks().remove(action, token);
+        context.getSessionInteractiveData().getChoreographerCallbacks().remove(callbackType,
+                action, token);
     }
 
     /**
@@ -109,7 +110,7 @@ public class Choreographer_Delegate {
             return;
         }
         thiz.mCallbacksRunning = true;
-        context.getSessionInteractiveData().getChoreographerCallbacks().execute(
+        context.getSessionInteractiveData().getChoreographerCallbacks().execute(callbackType,
                 SystemClock_Delegate.uptimeNanos(), Bridge.getLog());
         thiz.mCallbacksRunning = false;
     }
