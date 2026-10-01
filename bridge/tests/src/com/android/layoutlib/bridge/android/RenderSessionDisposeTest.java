@@ -71,10 +71,15 @@ public class RenderSessionDisposeTest extends RenderTestBase {
             Result renderResult = session.render(50000);
             assertTrue("Render failed: " + renderResult.getErrorMessage(),
                     renderResult.isSuccess());
+            session.executeCallbacks(16000000);
 
             ArrayList<View> views = WindowManagerGlobal.getInstance().getWindowViews();
             assertFalse("WindowManagerGlobal should contain views while session is active",
                     views.isEmpty());
+            List<View> lastValueViews =
+                    WindowManagerGlobal.getInstance().mWindowViewsListenerGroup.mLastValue;
+            assertFalse("mWindowViewsListenerGroup.mLastValue should contain views while active",
+                    lastValueViews.isEmpty());
         } finally {
             session.dispose();
         }
@@ -82,6 +87,10 @@ public class RenderSessionDisposeTest extends RenderTestBase {
         ArrayList<View> viewsAfterDispose = WindowManagerGlobal.getInstance().getWindowViews();
         assertTrue("WindowManagerGlobal should have cleared views after session dispose",
                 viewsAfterDispose.isEmpty());
+        List<View> lastValueAfterDispose =
+                WindowManagerGlobal.getInstance().mWindowViewsListenerGroup.mLastValue;
+        assertTrue("mWindowViewsListenerGroup.mLastValue should be empty after session dispose",
+                lastValueAfterDispose == null || lastValueAfterDispose.isEmpty());
     }
 
     @Test

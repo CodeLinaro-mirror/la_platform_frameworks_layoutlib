@@ -356,6 +356,7 @@ public final class CreateInfo implements ICreateInfo {
         "android.graphics.drawable.AnimatedVectorDrawable#mAnimatorSet",
         "android.graphics.drawable.DrawableInflater#mRes",
         "android.hardware.input.InputManagerGlobal#sInstance",
+        "android.util.ListenerGroup#mLastValue",
         "android.util.ListenerGroup#mListeners",
         "android.util.Pools$SimplePool#mPool",
         "android.util.Pools$SimplePool#mPoolSize",
