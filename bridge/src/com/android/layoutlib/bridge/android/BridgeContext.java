@@ -29,7 +29,6 @@ import com.android.ide.common.rendering.api.ResourceValue;
 import com.android.ide.common.rendering.api.ResourceValueImpl;
 import com.android.ide.common.rendering.api.StyleResourceValue;
 import com.android.layoutlib.bridge.Bridge;
-import com.android.layoutlib.bridge.BridgeConstants;
 import com.android.layoutlib.bridge.SessionInteractiveData;
 import com.android.layoutlib.bridge.impl.ParserFactory;
 import com.android.layoutlib.bridge.impl.ResourceHelper;
@@ -230,7 +229,6 @@ public class BridgeContext extends Context {
     private boolean mForceMonochromeIcon;
     private Context mApplicationContext;
     private AccessibilityManager mAccessibilityManager;
-    private final ResourceNamespace mAppCompatNamespace;
     private final Map<Key<?>, Object> mUserData = new HashMap<>();
 
     private final SessionInteractiveData mSessionInteractiveData;
@@ -320,16 +318,6 @@ public class BridgeContext extends Context {
         mUiModeManager = UiModeManager_Accessor.getUiModeManagerInstance(this);
         mSelectionToolbarManager =
                 new SelectionToolbarManager(new ISelectionToolbarManager.Default());
-
-        if (mLayoutlibCallback.isResourceNamespacingRequired()) {
-            if (mLayoutlibCallback.hasAndroidXAppCompat()) {
-                mAppCompatNamespace = ResourceNamespace.APPCOMPAT;
-            } else {
-                mAppCompatNamespace = ResourceNamespace.APPCOMPAT_LEGACY;
-            }
-        } else {
-            mAppCompatNamespace = ResourceNamespace.RES_AUTO;
-        }
 
         mSessionInteractiveData = new SessionInteractiveData();
     }
@@ -872,8 +860,7 @@ public class BridgeContext extends Context {
             }
 
             currentFileNamespace = parser.getFileResourceNamespace();
-            resolver =
-                    new XmlPullParserResolver(parser, mLayoutlibCallback.getImplicitNamespaces());
+            resolver = new XmlPullParserResolver(parser);
         } else if (set instanceof BridgeLayoutParamsMapAttributes) {
             // This is for temp layout params generated dynamically in MockView. The set contains
             // hardcoded values and we don't need to worry about resolving them.
@@ -989,12 +976,6 @@ public class BridgeContext extends Context {
             if (set != null) {
                 value = set.getAttributeValue(attributeHolder.getNamespace().getXmlNamespaceUri(),
                         attrName);
-
-                // if this is an app attribute, and the first get fails, try with the
-                // new res-auto namespace as well
-                if (attributeHolder.getNamespace() != ResourceNamespace.ANDROID && value == null) {
-                    value = set.getAttributeValue(BridgeConstants.NS_APP_RES_AUTO, attrName);
-                }
             }
 
             // Calculate the default value from the Theme in two cases:
@@ -1295,7 +1276,7 @@ public class BridgeContext extends Context {
      * Returns the AppCompat attr resource reference with the given name.
      */
     @NonNull
-    public ResourceReference createAppCompatAttrReference(@NonNull String name) {
+    public static ResourceReference createAppCompatAttrReference(@NonNull String name) {
         return createAppCompatResourceReference(ResourceType.ATTR, name);
     }
 
@@ -1303,9 +1284,9 @@ public class BridgeContext extends Context {
      * Returns the AppCompat resource reference with the given type and name.
      */
     @NonNull
-    public ResourceReference createAppCompatResourceReference(@NonNull ResourceType type,
+    public static ResourceReference createAppCompatResourceReference(@NonNull ResourceType type,
             @NonNull String name) {
-        return new ResourceReference(mAppCompatNamespace, type, name);
+        return new ResourceReference(ResourceNamespace.RES_AUTO, type, name);
     }
 
     public IBinder getBinder() {

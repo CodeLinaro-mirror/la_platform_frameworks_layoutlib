@@ -782,14 +782,11 @@ public class Resources_Delegate {
     }
 
     private static String getPackageName(ResourceReference resourceInfo, Resources resources) {
-        String packageName = resourceInfo.getNamespace().getPackageName();
-        if (packageName == null) {
-            packageName = getLayoutlibCallback(resources).getResourcePackage();
-            if (packageName == null) {
-                packageName = APP_PREFIX;
-            }
+        if (resourceInfo.getNamespace() == ResourceNamespace.ANDROID) {
+            return ResourceNamespace.ANDROID.getPackageName();
         }
-        return packageName;
+        String packageName = getLayoutlibCallback(resources).getResourcePackage();
+        return packageName != null ? packageName : APP_PREFIX;
     }
 
     @LayoutlibDelegate

@@ -587,15 +587,18 @@ public class Layout extends FrameLayout {
 
             boolean windowNoTitle =
                     getBooleanThemeValue(mResources,
-                            mContext.createAppCompatAttrReference(ATTR_WINDOW_NO_TITLE), false);
+                            BridgeContext.createAppCompatAttrReference(ATTR_WINDOW_NO_TITLE),
+                            false);
 
             boolean windowActionBar =
                     getBooleanThemeValue(mResources,
-                            mContext.createAppCompatAttrReference(ATTR_WINDOW_ACTION_BAR), true);
+                            BridgeContext.createAppCompatAttrReference(ATTR_WINDOW_ACTION_BAR),
+                            true);
 
             if (!windowNoTitle && windowActionBar) {
                 mAppCompatActionBarSize =
-                        getDimension(mContext.createAppCompatAttrReference(ATTR_ACTION_BAR_SIZE),
+                        getDimension(
+                                BridgeContext.createAppCompatAttrReference(ATTR_ACTION_BAR_SIZE),
                                 DEFAULT_TITLE_BAR_HEIGHT);
             }
         }
@@ -639,7 +642,7 @@ public class Layout extends FrameLayout {
                             getFrameworkAttrDimension(ATTR_ACTION_BAR_SIZE, DEFAULT_TITLE_BAR_HEIGHT);
                 } else {
                     mTitleBarSize = getDimension(
-                            mContext.createAppCompatAttrReference(ATTR_WINDOW_TITLE_SIZE),
+                            BridgeContext.createAppCompatAttrReference(ATTR_WINDOW_TITLE_SIZE),
                             DEFAULT_TITLE_BAR_HEIGHT);
                 }
             }

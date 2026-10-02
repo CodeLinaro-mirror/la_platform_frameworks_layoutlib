@@ -16,10 +16,8 @@
 
 package android.util;
 
-import com.android.ide.common.rendering.api.LayoutlibCallback;
 import com.android.ide.common.rendering.api.RenderResources;
 import com.android.ide.common.rendering.api.ResourceNamespace;
-import com.android.ide.common.rendering.api.ResourceNamespace.Resolver;
 import com.android.ide.common.rendering.api.ResourceValue;
 import com.android.layoutlib.bridge.BridgeConstants;
 import com.android.layoutlib.bridge.android.BridgeContext;
@@ -65,16 +63,13 @@ public class BridgeXmlPullAttributesTest {
             }
         };
         when(context.getRenderResources()).thenReturn(renderResources);
-        LayoutlibCallback callback = mock(LayoutlibCallback.class);
-        when(callback.getImplicitNamespaces()).thenReturn(Resolver.EMPTY_RESOLVER);
-        when(context.getLayoutlibCallback()).thenReturn(callback);
 
         return context;
     }
 
     private final XmlPullParser parser = prepareParser();
     private final BridgeContext context = prepareContext();
-    private final  BridgeXmlPullAttributes attributes = new BridgeXmlPullAttributes(
+    private final BridgeXmlPullAttributes attributes = new BridgeXmlPullAttributes(
             parser,
             context,
             ResourceNamespace.RES_AUTO,
@@ -85,7 +80,7 @@ public class BridgeXmlPullAttributesTest {
                 }
                 return ImmutableMap.of();
             },
-            (ns, attrName) -> {
+            attrName -> {
                 if ("my_custom_attr".equals(attrName)) {
                     return ImmutableMap.of(
                             "a", 1,

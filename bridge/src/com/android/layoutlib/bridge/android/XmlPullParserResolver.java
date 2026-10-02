@@ -25,21 +25,16 @@ import android.annotation.Nullable;
 
 /**
  * A {@link ResourceNamespace.Resolver} that delegates to the given {@link XmlPullParser} and falls
- * back to the "implicit" resolver which is assumed to contain namespaces predefined for the file
- * being parsed.
+ * back to {@link ResourceNamespace.Resolver#TOOLS_ONLY}.
  *
  * <p>Note that the parser will start giving different results as the underlying parser moves in the
  * input, so it should either be discarded or reused with care.
  */
 public class XmlPullParserResolver implements ResourceNamespace.Resolver {
     private final XmlPullParser mParser;
-    private final ResourceNamespace.Resolver mImplicitNamespacesResolver;
 
-    public XmlPullParserResolver(
-            @NonNull XmlPullParser parser,
-            @NonNull ResourceNamespace.Resolver implicitNamespacesResolver) {
+    public XmlPullParserResolver(@NonNull XmlPullParser parser) {
         mParser = parser;
-        mImplicitNamespacesResolver = implicitNamespacesResolver;
     }
 
     @Override
@@ -47,7 +42,7 @@ public class XmlPullParserResolver implements ResourceNamespace.Resolver {
     public String prefixToUri(@NonNull String namespacePrefix) {
         String result = mParser.getNamespace(namespacePrefix);
         if (result == null) {
-            result = mImplicitNamespacesResolver.prefixToUri(namespacePrefix);
+            result = ResourceNamespace.Resolver.TOOLS_ONLY.prefixToUri(namespacePrefix);
         }
 
         return result;

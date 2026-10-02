@@ -41,9 +41,7 @@ import static com.android.SdkConstants.LIST_VIEW;
 import static com.android.SdkConstants.SPINNER;
 import static com.android.SdkConstants.TOOLS_URI;
 
-public class LayoutPullParser extends KXmlParser implements ILayoutPullParser{
-
-    private ResourceNamespace mLayoutNamespace = ResourceNamespace.RES_AUTO;
+public class LayoutPullParser extends KXmlParser implements ILayoutPullParser {
 
     @NonNull
     public static LayoutPullParser createFromFile(@NonNull File layoutFile)
@@ -120,10 +118,6 @@ public class LayoutPullParser extends KXmlParser implements ILayoutPullParser{
     @Override
     @NonNull
     public ResourceNamespace getLayoutNamespace() {
-        return mLayoutNamespace;
-    }
-
-    public void setLayoutNamespace(@NonNull ResourceNamespace layoutNamespace) {
-        mLayoutNamespace = layoutNamespace;
+        return ResourceNamespace.RES_AUTO;
     }
 }
