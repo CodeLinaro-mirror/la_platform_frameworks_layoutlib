@@ -90,6 +90,47 @@ public class InsetUtil {
         }
     }
 
+    /**
+     * Updates the IME {@link InsetsSource} ({@link InsetsSource#ID_IME},
+     * {@link WindowInsets.Type#ime()}) on the given {@link InsetsController}.
+     *
+     * @param context the current Context
+     * @param insetsController the window's InsetsController
+     * @param imeVisible whether the software keyboard is currently shown
+     * @param totalImeInsetBottomPx distance from the bottom of the display to the top of the IME
+     *                              (i.e. bottomNavBarHeightPx + imeHeightPx)
+     * @return true if the IME InsetsSource frame or visibility changed
+     */
+    public static boolean updateImeInsets(Context context, InsetsController insetsController,
+            boolean imeVisible, int totalImeInsetBottomPx) {
+        Rect currentBounds = getCurrentBounds(context);
+        insetsController.onFrameChanged(currentBounds);
+        insetsController.setRequestedVisibleTypes(
+                imeVisible ? WindowInsets.Type.ime() : 0, WindowInsets.Type.ime());
+        insetsController.onControlsChanged(null);
+        InsetsState insetsState = insetsController.getState();
+        InsetsSource imeSource =
+                insetsState.getOrCreateSource(InsetsSource.ID_IME, WindowInsets.Type.ime());
+
+        int targetTop = (imeVisible && totalImeInsetBottomPx > 0)
+                ? currentBounds.bottom - totalImeInsetBottomPx
+                : currentBounds.bottom;
+        boolean targetVisible = imeVisible && totalImeInsetBottomPx > 0;
+
+        Rect frame = imeSource.getFrame();
+        boolean changed = imeSource.isVisible() != targetVisible
+                || frame.left != currentBounds.left
+                || frame.top != targetTop
+                || frame.right != currentBounds.right
+                || frame.bottom != currentBounds.bottom;
+
+        imeSource.setFrame(currentBounds.left, targetTop, currentBounds.right,
+                currentBounds.bottom);
+        imeSource.setVisible(targetVisible);
+        imeSource.updateSideHint(currentBounds);
+        return changed;
+    }
+
     // Copied from services/core/java/com/android/server/wm/DisplayPolicy.java
     private static void calculateInsetsFrame(Rect inOutFrame, Insets insetsSize) {
         if (insetsSize == null) {

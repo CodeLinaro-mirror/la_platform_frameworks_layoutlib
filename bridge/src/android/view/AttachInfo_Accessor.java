@@ -35,7 +35,7 @@ public class AttachInfo_Accessor {
         ViewRootImpl root = (ViewRootImpl) view.getParent();
         if (sysUiLayout != null) {
             InsetsController insetsController = root.getInsetsController();
-            ((BridgeContext)context).createOrUpdateDisplayFrames(insetsController.getState());
+            ((BridgeContext)context).createDisplayFrames(insetsController.getState());
             InsetUtil.setupSysUiInsets(context, insetsController,
                     sysUiLayout.getInsetsFrameProviders());
         }

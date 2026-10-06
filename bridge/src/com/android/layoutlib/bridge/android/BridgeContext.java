@@ -260,8 +260,6 @@ public class BridgeContext extends Context {
         RTL_ATTRS.put("?android:attr/drawableRight", "drawableEnd");
     }
 
-    private DisplayFrames mDisplayFrames;
-
     /**
      * @param projectKey An Object identifying the project. This is used for the cache mechanism.
      * @param metrics the {@link DisplayMetrics}.
@@ -2384,16 +2382,10 @@ public class BridgeContext extends Context {
         return mAnimationHandlerThreadLocal;
     }
 
-    public void createOrUpdateDisplayFrames(InsetsState insetsState) {
-        if (mDisplayFrames == null) {
-            mDisplayFrames = new DisplayFrames(insetsState, mDisplayInfo,
-                    mDisplayInfo.displayCutout, RoundedCorners.NO_ROUNDED_CORNERS,
-                    sPrivacyIndicatorBounds, DisplayShape.NONE);
-        } else {
-            mDisplayFrames.update(mDisplayInfo.rotation, mDisplayInfo.logicalWidth,
-                    mDisplayInfo.logicalHeight, mDisplayInfo.displayCutout,
-                    RoundedCorners.NO_ROUNDED_CORNERS, sPrivacyIndicatorBounds, DisplayShape.NONE);
-        }
+    public void createDisplayFrames(InsetsState insetsState) {
+        new DisplayFrames(insetsState, mDisplayInfo,
+                mDisplayInfo.displayCutout, RoundedCorners.NO_ROUNDED_CORNERS,
+                sPrivacyIndicatorBounds, DisplayShape.NONE);
     }
 
     @SuppressWarnings("SuspiciousNameCombination")

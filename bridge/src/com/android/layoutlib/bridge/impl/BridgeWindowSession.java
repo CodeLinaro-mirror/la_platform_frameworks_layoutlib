@@ -17,6 +17,7 @@
 package com.android.layoutlib.bridge.impl;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.util.DisplayMetrics;
@@ -24,11 +25,34 @@ import android.view.Gravity;
 import android.view.IWindow;
 import android.view.IWindowSession;
 import android.view.SurfaceControl;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.WindowManagerGlobal;
 import android.view.WindowRelayoutResult;
+import android.view.inputmethod.ImeTracker;
+
+import java.util.function.Consumer;
 
 public class BridgeWindowSession extends IWindowSession.Default {
+    @Nullable
+    private static Consumer<Boolean> sImeVisibilityListener;
+
+    public static void setImeVisibilityListener(@Nullable Consumer<Boolean> listener) {
+        sImeVisibilityListener = listener;
+    }
+
+    public static void requestImeVisibility(boolean visible) {
+        if (sImeVisibilityListener != null) {
+            sImeVisibilityListener.accept(visible);
+        }
+    }
+
+    @Override
+    public void updateRequestedVisibleTypes(IWindow window, int visibleTypes,
+            ImeTracker.Token statsToken) {
+        requestImeVisibility((visibleTypes & WindowInsets.Type.ime()) != 0);
+    }
+
     private void populateRelayoutResult(@NonNull DisplayMetrics metrics,
             @NonNull WindowRelayoutResult result) {
         result.frames.compatScale = 1.0f;
