@@ -156,6 +156,11 @@ public class Layout extends FrameLayout {
      */
     private FrameLayout mContentRoot;
 
+    @Nullable
+    private View mNavBar;
+    private int mBottomNavBarHeight;
+    private int mRightNavBarWidth;
+
     public Layout(@NonNull Builder builder) {
         super(builder.mContext);
 
@@ -182,6 +187,12 @@ public class Layout extends FrameLayout {
             navBar = createNavBar(getContext(), mBuilder.useGestureNav(), density, isRtl,
                     getParams().isRtlSupported(), mBuilder.mIsEdgeToEdge, simulatedPlatformVersion,
                     false);
+            mNavBar = navBar;
+            if (mBuilder.isNavBarVertical()) {
+                mRightNavBarWidth = navBar.getLayoutParams().width;
+            } else {
+                mBottomNavBarHeight = navBar.getLayoutParams().height;
+            }
         }
 
         if (builder.hasStatusBar()) {
@@ -341,6 +352,20 @@ public class Layout extends FrameLayout {
     @NonNull
     public List<InsetsFrameProvider> getInsetsFrameProviders() {
         return mInsetsFrameProviders;
+    }
+
+    public int getBottomNavBarHeight() {
+        return mBottomNavBarHeight;
+    }
+
+    public int getRightNavBarWidth() {
+        return mRightNavBarWidth;
+    }
+
+    public void setImeVisible(boolean visible) {
+        if (mNavBar instanceof NavigationBar navigationBar) {
+            navigationBar.setImeVisible(visible);
+        }
     }
 
     /**
