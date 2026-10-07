@@ -20,19 +20,31 @@ import com.android.ide.common.rendering.api.RenderSession;
 import com.android.ide.common.rendering.api.SessionParams;
 import com.android.ide.common.rendering.api.ViewInfo;
 import com.android.layoutlib.bridge.SessionInteractiveData;
+import com.android.layoutlib.bridge.bars.SoftKeyboardBar;
 import com.android.layoutlib.bridge.intensive.setup.LayoutPullParser;
 import com.android.layoutlib.bridge.intensive.setup.LayoutlibBridgeClientCallback;
-
 
 import org.junit.After;
 import org.junit.Test;
 
+import android.app.AlertDialog;
+import android.content.Context;
+import android.graphics.Rect;
+import android.graphics.RectF;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewRootImpl_Accessor;
+import android.view.WindowInsets;
+import android.view.WindowManager;
+import android.view.WindowManagerGlobal;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
+import android.widget.EditText;
 
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -110,6 +122,205 @@ public class InteractiveRenderTests extends InteractiveTestBase {
 
         // 5. Verify listener was called
         assertTrue("Button was not clicked", mButtonClicked);
+    }
+
+    @Test
+    public void testShowImeAndDialogZOrdering() {
+        String layoutStr = "<FrameLayout xmlns:android=\"http://schemas.android.com/apk/res/android\"\n" +
+                "              android:layout_width=\"match_parent\"\n" +
+                "              android:layout_height=\"match_parent\"/>";
+
+        LayoutPullParser parser = LayoutPullParser.createFromString(layoutStr);
+        LayoutlibBridgeClientCallback callback =
+                new LayoutlibBridgeClientCallback(getLogger(), mDefaultClassLoader,
+                        "com.android.layoutlib.test.myapplication");
+        SessionParams params = getSessionParamsBuilder()
+                .setParser(parser)
+                .setCallback(callback)
+                .setFlag(RenderParamsFlags.FLAG_KEY_SHOW_IME, true)
+                .build();
+
+        startSession(params);
+
+        AlertDialog[] dialogHolder = new AlertDialog[1];
+        mSession.execute(() -> {
+            View root = (View) mSession.getRootViews().getFirst().getViewObject();
+            AlertDialog dialog = new AlertDialog.Builder(root.getContext())
+                    .setTitle("Dialog Title")
+                    .setMessage("Dialog content")
+                    .create();
+            dialog.show();
+            dialogHolder[0] = dialog;
+        });
+
+        mSession.render(50000);
+
+        mSession.execute(() -> {
+            List<View> windowViews = WindowManagerGlobal.getInstance().getWindowViews();
+            View dialogDecor = dialogHolder[0].getWindow().getDecorView();
+            SoftKeyboardBar imeView = null;
+            for (View v : windowViews) {
+                if (v instanceof SoftKeyboardBar skb) {
+                    imeView = skb;
+                }
+            }
+            assertNotNull("SoftKeyboardBar window should be present", imeView);
+
+            WindowManager.LayoutParams dialogLp =
+                    (WindowManager.LayoutParams) dialogDecor.getLayoutParams();
+            WindowManager.LayoutParams imeLp =
+                    (WindowManager.LayoutParams) imeView.getLayoutParams();
+            assertEquals(WindowManager.LayoutParams.TYPE_INPUT_METHOD, imeLp.type);
+            assertTrue("IME window type must be above Dialog window type",
+                    imeLp.type > dialogLp.type);
+
+            WindowInsets dialogInsets = dialogDecor.getRootWindowInsets();
+            assertNotNull("Dialog root WindowInsets should not be null", dialogInsets);
+            assertTrue("Dialog should also receive visible IME insets",
+                    dialogInsets.isVisible(WindowInsets.Type.ime()));
+            assertTrue("Dialog IME bottom inset should be positive",
+                    dialogInsets.getInsets(WindowInsets.Type.ime()).bottom > 0);
+        });
+    }
+
+    @Test
+    public void testInteractiveImeShowHideAndKeyPress() {
+        String layoutStr =
+                "<LinearLayout xmlns:android=\"http://schemas.android.com/apk/res/android\"\n" +
+                "              android:padding=\"16dp\"\n" +
+                "              android:orientation=\"vertical\"\n" +
+                "              android:layout_width=\"match_parent\"\n" +
+                "              android:layout_height=\"match_parent\">\n" +
+                "    <EditText\n" +
+                "        android:id=\"@+id/edit_text\"\n" +
+                "        android:layout_width=\"match_parent\"\n" +
+                "        android:layout_height=\"wrap_content\"/>\n" +
+                "</LinearLayout>";
+
+        LayoutPullParser parser = LayoutPullParser.createFromString(layoutStr);
+        LayoutlibBridgeClientCallback callback =
+                new LayoutlibBridgeClientCallback(getLogger(), mDefaultClassLoader,
+                        "com.android.layoutlib.test.myapplication");
+        SessionParams params = getSessionParamsBuilder()
+                .setParser(parser)
+                .setCallback(callback)
+                .build();
+
+        startSession(params);
+
+        EditText[] editTextHolder = new EditText[1];
+        mSession.execute(() -> {
+            View root = (View) mSession.getRootViews().getFirst().getViewObject();
+            EditText editText = (EditText) ((ViewGroup) root).getChildAt(0);
+            editTextHolder[0] = editText;
+            WindowInsets insets = editText.getRootWindowInsets();
+            assertNotNull(insets);
+            assertFalse("IME should initially be hidden",
+                    insets.isVisible(WindowInsets.Type.ime()));
+        });
+
+        // 1. Click EditText to focus it and trigger InputMethodManager.showSoftInput
+        int[] editLoc = new int[2];
+        editTextHolder[0].getLocationOnScreen(editLoc);
+        int clickX = editLoc[0] + editTextHolder[0].getWidth() / 2;
+        int clickY = editLoc[1] + editTextHolder[0].getHeight() / 2;
+        dispatchTouchEvent(RenderSession.TouchEventType.PRESS, clickX, clickY);
+        advanceTime(TimeUnit.MILLISECONDS.toNanos(50));
+        dispatchTouchEvent(RenderSession.TouchEventType.RELEASE, clickX, clickY);
+        advanceTime(TimeUnit.MILLISECONDS.toNanos(50));
+        mSession.render(50000);
+
+        int[] keyTapCoords = new int[2];
+        mSession.execute(() -> {
+            WindowInsets insets = editTextHolder[0].getRootWindowInsets();
+            assertTrue("IME should be visible after clicking EditText",
+                    insets.isVisible(WindowInsets.Type.ime()));
+            assertTrue("IME bottom inset should be positive",
+                    insets.getInsets(WindowInsets.Type.ime()).bottom > 0);
+
+            SoftKeyboardBar imeView = null;
+            for (View v : WindowManagerGlobal.getInstance().getWindowViews()) {
+                if (v instanceof SoftKeyboardBar skb) {
+                    imeView = skb;
+                }
+            }
+            assertNotNull("SoftKeyboardBar should be attached", imeView);
+            Rect windowFrame = ViewRootImpl_Accessor.getWindowFrame(imeView.getViewRootImpl());
+            RectF keyARect = imeView.getKeyBounds("a");
+            assertNotNull("Key 'a' bounds should be present", keyARect);
+            keyTapCoords[0] = windowFrame.left + Math.round(keyARect.centerX());
+            keyTapCoords[1] = windowFrame.top + Math.round(keyARect.centerY());
+        });
+
+        // 2. Tap the 'a' key on the SoftKeyboardBar
+        dispatchTouchEvent(RenderSession.TouchEventType.PRESS, keyTapCoords[0], keyTapCoords[1]);
+        advanceTime(TimeUnit.MILLISECONDS.toNanos(50));
+        dispatchTouchEvent(RenderSession.TouchEventType.RELEASE, keyTapCoords[0], keyTapCoords[1]);
+        advanceTime(TimeUnit.MILLISECONDS.toNanos(50));
+
+        assertEquals("a", editTextHolder[0].getText().toString());
+
+        // 3. Hide the soft keyboard via InputMethodManager.hideSoftInputFromWindow
+        mSession.execute(() -> {
+            InputMethodManager imm = (InputMethodManager) editTextHolder[0].getContext()
+                    .getSystemService(Context.INPUT_METHOD_SERVICE);
+            imm.hideSoftInputFromWindow(editTextHolder[0].getWindowToken(), 0);
+        });
+        mSession.render(50000);
+
+        mSession.execute(() -> {
+            WindowInsets insets = editTextHolder[0].getRootWindowInsets();
+            assertFalse("IME should be hidden after hideSoftInputFromWindow",
+                    insets.isVisible(WindowInsets.Type.ime()));
+            assertEquals(0, insets.getInsets(WindowInsets.Type.ime()).bottom);
+        });
+
+        // 4. Trigger show(ime()) and hide(ime()) during performTraversals via
+        // OnGlobalLayoutListener
+        int[] layoutAction = {1}; // 1 = show, 2 = hide, 0 = none
+        mSession.execute(() -> {
+            editTextHolder[0].getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+                if (layoutAction[0] == 1) {
+                    layoutAction[0] = 0;
+                    editTextHolder[0].getWindowInsetsController().show(WindowInsets.Type.ime());
+                } else if (layoutAction[0] == 2) {
+                    layoutAction[0] = 0;
+                    editTextHolder[0].getWindowInsetsController().hide(WindowInsets.Type.ime());
+                }
+            });
+            editTextHolder[0].requestLayout();
+        });
+        mSession.render(50000);
+
+        mSession.execute(() -> {
+            WindowInsets insets = editTextHolder[0].getRootWindowInsets();
+            assertTrue("IME should remain visible when shown during performTraversals",
+                    insets.isVisible(WindowInsets.Type.ime()));
+            assertTrue("IME bottom inset should remain positive when shown during "
+                    + "performTraversals",
+                    insets.getInsets(WindowInsets.Type.ime()).bottom > 0);
+            SoftKeyboardBar imeView = null;
+            for (View v : WindowManagerGlobal.getInstance().getWindowViews()) {
+                if (v instanceof SoftKeyboardBar skb) {
+                    imeView = skb;
+                }
+            }
+            assertNotNull("SoftKeyboardBar should be attached when shown during performTraversals",
+                    imeView);
+            assertTrue("SoftKeyboardBar should have positive measured width and height",
+                    imeView.getWidth() > 0 && imeView.getHeight() > 0);
+
+            layoutAction[0] = 2;
+            editTextHolder[0].requestLayout();
+        });
+        mSession.render(50000);
+
+        mSession.execute(() -> {
+            WindowInsets insets = editTextHolder[0].getRootWindowInsets();
+            assertFalse("IME should be hidden when hidden during performTraversals",
+                    insets.isVisible(WindowInsets.Type.ime()));
+            assertEquals(0, insets.getInsets(WindowInsets.Type.ime()).bottom);
+        });
     }
 }
 
