@@ -43,6 +43,8 @@ public class NavigationBar extends CustomBar {
     private static final int WIDTH_SW600 = 48;
     private static final String LAYOUT_XML = "navigation_bar.xml";
     private static final String LAYOUT_600DP_XML = "navigation_bar600dp.xml";
+    private final int mBackButtonIndex;
+    private final boolean mIsRtl;
 
     public NavigationBar(BridgeContext context, Density density, int orientation, boolean isRtl,
             boolean rtlEnabled, boolean isEdgeToEdge, int simulatedPlatformVersion,
@@ -56,6 +58,7 @@ public class NavigationBar extends CustomBar {
             boolean rtlEnabled, boolean isEdgeToEdge, int simulatedPlatformVersion,
             String layoutPath, boolean quickStepEnabled) {
         super(context, orientation, layoutPath, simulatedPlatformVersion);
+        mIsRtl = isRtl;
 
         boolean isLightTheme =
                 ResourceHelper.getBooleanThemeFrameworkAttrValue(context.getRenderResources(),
@@ -78,6 +81,7 @@ public class NavigationBar extends CustomBar {
             back = 5;
             recent = 1;
         }
+        mBackButtonIndex = back;
 
         int iconColor = isLightTheme ? DARK_ICON_COLOR : LIGHT_ICON_COLOR;
         String ext = getNavIconType(simulatedPlatformVersion);
@@ -92,6 +96,13 @@ public class NavigationBar extends CustomBar {
             loadIcon(recent, "ic_sysbar_recent." + ext, density, isRtl, iconColor);
         }
         setupNavBar(context, orientation);
+    }
+
+    public void setImeVisible(boolean visible) {
+        View backButton = getChildAt(mBackButtonIndex);
+        if (backButton != null) {
+            backButton.setRotation(visible ? (mIsRtl ? 90f : -90f) : 0f);
+        }
     }
 
     private void setupNavBar(BridgeContext context, int orientation) {

@@ -394,6 +394,7 @@ public final class CreateInfo implements ICreateInfo {
         "android.content.res.StringBlock#addParagraphSpan",
         "android.content.res.StringBlock#getColor",
         "android.graphics.Bitmap#setNinePatchChunk",
+        "android.graphics.Canvas#clipRectUnion",
         "android.graphics.Path#nInit",
         "android.graphics.Typeface$Builder#createAssetUid",
         "android.hardware.input.InputManagerGlobal#<init>",

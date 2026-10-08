@@ -167,6 +167,44 @@ public class RenderSessionDisposeTest extends RenderTestBase {
     }
 
     @Test
+    public void testSessionDisposeCleansNopCanvas() throws Exception {
+        String layoutStr =
+                "<FrameLayout xmlns:android=\"http://schemas.android.com/apk/res/android\"\n" +
+                        "              android:layout_width=\"match_parent\"\n" +
+                        "              android:layout_height=\"match_parent\"/>";
+
+        LayoutPullParser parser = LayoutPullParser.createFromString(layoutStr);
+        LayoutlibBridgeClientCallback callback =
+                new LayoutlibBridgeClientCallback(getLogger(), mDefaultClassLoader,
+                        "com.android.layoutlib.test.myapplication");
+        SessionParams params = getSessionParamsBuilder()
+                .setParser(parser)
+                .setCallback(callback)
+                .build();
+
+        RenderSession session = sBridge.createSession(params);
+        Field sessionField = session.getClass().getDeclaredField("mSession");
+        sessionField.setAccessible(true);
+        RenderSessionImpl sessionImpl = (RenderSessionImpl) sessionField.get(session);
+
+        Field nopCanvasField = RenderSessionImpl.class.getDeclaredField("mNopCanvas");
+        nopCanvasField.setAccessible(true);
+        try {
+            session.setElapsedFrameTimeNanos(16000000);
+            Result renderResult = session.render(50000);
+            assertTrue("Render failed: " + renderResult.getErrorMessage(),
+                    renderResult.isSuccess());
+            assertNotNull("mNopCanvas should be initialized after handleAnimations()",
+                    nopCanvasField.get(sessionImpl));
+        } finally {
+            session.dispose();
+        }
+
+        assertNull("mNopCanvas should be null after session.dispose()",
+                nopCanvasField.get(sessionImpl));
+    }
+
+    @Test
     public void testConcurrentWindowViewsListenerAddAndRemove() throws InterruptedException {
         int threadCount = 8;
         int iterations = 100;

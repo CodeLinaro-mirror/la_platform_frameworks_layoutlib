@@ -100,6 +100,13 @@ public final class RenderParamsFlags {
     public static final Key<Boolean> FLAG_KEY_CACHE_BITMAPS =
             new Key<>("cacheBitmaps", Boolean.class);
 
+    /**
+     * To tell Layoutlib to display the simulated software keyboard (IME) window and apply
+     * WindowInsets.Type.ime() insets.
+     */
+    public static final Key<Boolean> FLAG_KEY_SHOW_IME =
+            new Key<>("showIme", Boolean.class);
+
     // Disallow instances.
     private RenderParamsFlags() {}
 }

@@ -16,11 +16,14 @@
 
 package android.view.inputmethod;
 
+import com.android.layoutlib.bridge.impl.BridgeWindowSession;
 import com.android.tools.layoutlib.annotations.LayoutlibDelegate;
 
 import android.os.IBinder;
 import android.os.ResultReceiver;
 import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 
 
 /**
@@ -42,43 +45,65 @@ public class InputMethodManager_Delegate {
 
     @LayoutlibDelegate
     /*package*/ static boolean showSoftInput(InputMethodManager thisManager, View view, int flags) {
-        return false;
+        return showSoftInputInternal(view, null);
     }
 
     @LayoutlibDelegate
     /*package*/ static boolean showSoftInput(InputMethodManager thisManager, View view, int flags,
             ResultReceiver resultReceiver) {
-        return false;
+        return showSoftInputInternal(view, resultReceiver);
     }
 
     @LayoutlibDelegate
     /*package*/ static boolean showSoftInput(InputMethodManager thisManager, View view,
             int flags, ResultReceiver resultReceiver, int reason) {
-        return false;
+        return showSoftInputInternal(view, resultReceiver);
     }
 
     @LayoutlibDelegate
-    /*package*/static boolean showSoftInput(InputMethodManager thisManager, View view,
+    /*package*/ static boolean showSoftInput(InputMethodManager thisManager, View view,
             ImeTracker.Token statsToken, int flags, ResultReceiver resultReceiver, int reason) {
-        return false;
+        return showSoftInputInternal(view, resultReceiver);
     }
 
     @LayoutlibDelegate
     /*package*/ static boolean hideSoftInputFromWindow(InputMethodManager thisManager,
             IBinder windowToken, int flags) {
-        return false;
+        return hideSoftInputInternal(null);
     }
 
     @LayoutlibDelegate
     /*package*/ static boolean hideSoftInputFromWindow(InputMethodManager thisManager,
             IBinder windowToken, int flags, ResultReceiver resultReceiver) {
-        return false;
+        return hideSoftInputInternal(resultReceiver);
     }
 
     @LayoutlibDelegate
     /*package*/ static boolean hideSoftInputFromWindow(InputMethodManager thisManager,
             IBinder windowToken, int flags, ResultReceiver resultReceiver, int reason,
             ImeTracker.Token statsToken) {
-        return false;
+        return hideSoftInputInternal(resultReceiver);
+    }
+
+    private static boolean showSoftInputInternal(View view, ResultReceiver resultReceiver) {
+        if (view != null) {
+            WindowInsetsController controller = view.getWindowInsetsController();
+            if (controller != null) {
+                controller.show(WindowInsets.Type.ime());
+            }
+        }
+        BridgeWindowSession.requestImeVisibility(true);
+        if (resultReceiver != null) {
+            resultReceiver.send(InputMethodManager.RESULT_SHOWN, null);
+        }
+        return true;
+    }
+
+    private static boolean hideSoftInputInternal(ResultReceiver resultReceiver) {
+        BridgeWindowSession.requestImeVisibility(false);
+        if (resultReceiver != null) {
+            resultReceiver.send(InputMethodManager.RESULT_HIDDEN, null);
+        }
+        return true;
     }
 }

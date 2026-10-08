@@ -58,6 +58,8 @@ import android.content.res.Resources_Delegate;
 import android.graphics.Color;
 import android.util.DisplayMetrics;
 import android.util.StateSet;
+import android.view.View;
+import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.LinearLayout;
 
@@ -74,7 +76,9 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import static android.os._Original_Build.VERSION.SDK_INT;
+import static com.android.layoutlib.bridge.android.RenderParamsFlags.FLAG_KEY_EDGE_TO_EDGE;
 import static com.android.layoutlib.bridge.android.RenderParamsFlags.FLAG_KEY_SHOW_CUTOUT;
+import static com.android.layoutlib.bridge.android.RenderParamsFlags.FLAG_KEY_SHOW_IME;
 import static com.android.layoutlib.bridge.android.RenderParamsFlags.FLAG_KEY_USE_GESTURE_NAV;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
@@ -2511,6 +2515,49 @@ public class RenderTests extends RenderTestBase {
             session.render(50000);
             result = RenderResult.getFromSession(session);
             verify("allwidgets.png", result.getImage());
+        } finally {
+            session.dispose();
+        }
+    }
+
+    @Test
+    public void testShowImeFlag() {
+        LayoutPullParser parser = LayoutPullParser.createFromString("""
+                <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+                             android:layout_width="match_parent"
+                             android:layout_height="match_parent"
+                             android:background="#FF00FF00" />
+                """);
+        LayoutLibTestCallback layoutLibCallback =
+                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
+
+        SessionParams params = getSessionParamsBuilder()
+                .setConfigGenerator(ConfigGenerator.NEXUS_5)
+                .setParser(parser)
+                .setCallback(layoutLibCallback)
+                .setTheme("Theme.Material.Light.NoActionBar", false)
+                .setFlag(FLAG_KEY_EDGE_TO_EDGE, true)
+                .setFlag(FLAG_KEY_SHOW_IME, true)
+                .build();
+
+        RenderSession session = sBridge.createSession(params);
+        try {
+            assertTrue(session.getResult().isSuccess());
+            Result renderResult = session.render(50000);
+            assertTrue(renderResult.isSuccess());
+
+            View view = (View) session.getRootViews().getFirst().getViewObject();
+            WindowInsets insets = view.getRootWindowInsets();
+            assertNotNull("Root WindowInsets should not be null", insets);
+            assertTrue("IME insets should be visible when FLAG_KEY_SHOW_IME is true",
+                    insets.isVisible(WindowInsets.Type.ime()));
+            int navBarBottom = insets.getInsets(WindowInsets.Type.navigationBars()).bottom;
+            int imeBottom = insets.getInsets(WindowInsets.Type.ime()).bottom;
+            assertTrue("IME bottom inset (" + imeBottom + ") should be greater than nav bar ("
+                    + navBarBottom + ")", imeBottom > navBarBottom);
+
+            RenderResult result = RenderResult.getFromSession(session);
+            verify("keyboard.png", result.getImage());
         } finally {
             session.dispose();
         }
