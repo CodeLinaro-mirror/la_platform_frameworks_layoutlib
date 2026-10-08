@@ -624,6 +624,7 @@ public class RenderSessionImpl extends RenderAction<SessionParams> {
             float[] scale = new float[]{1.0f, 1.0f};
             if (onlyMeasure) {
                 // delete the canvas and image to reset them on the next full rendering
+                releaseRender();
                 updateAndTraverseViews(getWindowViews());
             } else {
                 // When disableBitmapCaching is true, we do not reuse mImage and
