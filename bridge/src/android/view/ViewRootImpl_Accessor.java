@@ -17,7 +17,7 @@
 package android.view;
 
 import android.graphics.Rect;
-import com.android.internal.lang.System_Delegate;
+import android.os.SystemClock_Delegate;
 
 /**
  * Accessor to allow layoutlib to call {@link ViewRootImpl} methods directly.
@@ -36,7 +36,7 @@ public class ViewRootImpl_Accessor {
         viewRoot.mTraversalScheduled = true;
         viewRoot.postTraversalBarrier();
         try {
-            viewRoot.doTraversal(System_Delegate.nanoTime());
+            viewRoot.doTraversal(SystemClock_Delegate.uptimeNanos());
         } finally {
             viewRoot.mIsInTraversal = false;
         }

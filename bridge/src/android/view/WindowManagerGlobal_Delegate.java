@@ -77,8 +77,15 @@ public class WindowManagerGlobal_Delegate {
                     removedAny = true;
                 }
             }
-            if (removedAny && global.mWindowViewsListenerGroup != null) {
-                global.mWindowViewsListenerGroup.accept(global.getWindowViews());
+            if (global.mWindowViewsListenerGroup != null) {
+                List<View> currentViews = global.getWindowViews();
+                if (global.mWindowViewsListenerGroup.mLastValue != null) {
+                    global.mWindowViewsListenerGroup.mLastValue.retainAll(currentViews);
+                }
+                global.mWindowViewsListenerGroup.mLastValue = currentViews;
+                if (removedAny) {
+                    global.mWindowViewsListenerGroup.accept(currentViews);
+                }
             }
         }
     }

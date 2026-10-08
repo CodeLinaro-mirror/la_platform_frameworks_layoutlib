@@ -23,6 +23,8 @@ import com.android.layoutlib.bridge.impl.RenderAction;
 import com.android.tools.layoutlib.annotations.LayoutlibDelegate;
 import com.android.tools.layoutlib.annotations.Nullable;
 
+import android.os.SystemClock_Delegate;
+
 import android.view.DisplayEventReceiver.VsyncEventData;
 
 import java.lang.StackWalker.StackFrame;
@@ -39,7 +41,6 @@ import static com.android.layoutlib.bridge.impl.RenderAction.getCurrentContext;
  */
 public class Choreographer_Delegate {
     private static VsyncEventData sVsyncEventData;
-    public static long sChoreographerTime = 0;
 
     @LayoutlibDelegate
     public static float getRefreshRate() {
@@ -72,7 +73,7 @@ public class Choreographer_Delegate {
             Bridge.getLog().error(ILayoutLog.TAG_BROKEN,
                     "Callback with null action", null, null);
         }
-        context.getSessionInteractiveData().getChoreographerCallbacks().add(action,
+        context.getSessionInteractiveData().getChoreographerCallbacks().add(callbackType, action,
                 token, delayMillis);
     }
 
@@ -88,7 +89,8 @@ public class Choreographer_Delegate {
             // Ignore non-animation callbacks
             return;
         }
-        context.getSessionInteractiveData().getChoreographerCallbacks().remove(action, token);
+        context.getSessionInteractiveData().getChoreographerCallbacks().remove(callbackType,
+                action, token);
     }
 
     /**
@@ -108,8 +110,8 @@ public class Choreographer_Delegate {
             return;
         }
         thiz.mCallbacksRunning = true;
-        context.getSessionInteractiveData().getChoreographerCallbacks().execute(
-                System_Delegate.nanoTime(), Bridge.getLog());
+        context.getSessionInteractiveData().getChoreographerCallbacks().execute(callbackType,
+                SystemClock_Delegate.uptimeNanos(), Bridge.getLog());
         thiz.mCallbacksRunning = false;
     }
 
@@ -151,6 +153,5 @@ public class Choreographer_Delegate {
         Choreographer choreographer = Choreographer.getInstance();
         choreographer.mFrameScheduled = true;
         choreographer.doFrame(frameTimeNanos, 0, sVsyncEventData);
-        sChoreographerTime = frameTimeNanos;
     }
 }

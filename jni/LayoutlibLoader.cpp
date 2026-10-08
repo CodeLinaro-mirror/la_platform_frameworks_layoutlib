@@ -20,15 +20,28 @@
 #include <android_view_InputDevice.h>
 #include <jni_wrappers.h>
 
+#include <algorithm>
 #include <clocale>
+#include <cstring>
 #include <sstream>
+#include <string>
 #include <unordered_map>
 #include <vector>
+
+#if defined(_WIN32)
+#include <windows.h>
+#include <dbghelp.h>
+#else
+#include <cxxabi.h>
+#include <dlfcn.h>
+#include <execinfo.h>
+#endif
 
 using namespace std;
 
 static jclass bridge;
 static jclass layoutLog;
+static jclass nativeFrameworkException;
 static jmethodID getLogId;
 static jmethodID logMethodId;
 
@@ -97,11 +110,75 @@ void LayoutlibLogger(base::LogId, base::LogSeverity severity, const char* tag, c
     env->DeleteLocalRef(bridgeLog);
 }
 
+static string getNativeBacktrace(int maxFrames = 32) {
+    ostringstream ss;
+    void* buffer[64];
+#if defined(_WIN32)
+    unsigned short frames =
+            CaptureStackBackTrace(0, min((DWORD)maxFrames, (DWORD)64), buffer, NULL);
+    for (unsigned short i = 0; i < frames; i++) {
+        ss << "    at [0x" << hex << (uintptr_t)buffer[i] << dec << "]\n";
+    }
+#else
+    int size = backtrace(buffer, min(maxFrames, 64));
+    char** symbols = backtrace_symbols(buffer, size);
+    if (symbols != nullptr) {
+        for (int i = 0; i < size; ++i) {
+            string symbol = symbols[i];
+            // Demangle symbol if possible
+            // Format on Linux/glibc: path/to/lib(mangled_name+offset) [address]
+            // Format on macOS: index   libname   address mangled_name + offset
+            size_t nameStart = symbol.find('(');
+            size_t nameEnd = symbol.find('+', nameStart);
+            if (nameStart != string::npos && nameEnd != string::npos && nameStart < nameEnd) {
+                string mangled = symbol.substr(nameStart + 1, nameEnd - nameStart - 1);
+                int status = -1;
+                char* demangled = abi::__cxa_demangle(mangled.c_str(), nullptr, nullptr, &status);
+                if (status == 0 && demangled != nullptr) {
+                    ss << "    at " << demangled << " (" << symbol.substr(0, nameStart) << ")\n";
+                    free(demangled);
+                    continue;
+                }
+            }
+            ss << "    at " << symbol << "\n";
+        }
+        free(symbols);
+    } else {
+        ss << "    <unable to retrieve backtrace symbols>\n";
+    }
+#endif
+    return ss.str();
+}
+
 void LayoutlibAborter(const char* abort_message) {
     // Layoutlib should not call abort() as it would terminate Studio.
-    // Throw an exception back to Java instead.
+    // Throw a structured exception back to Java instead.
     JNIEnv* env = AndroidRuntime::getJNIEnv();
-    jniThrowRuntimeException(env, "The Android framework has encountered a fatal error");
+
+    string message = "The Android framework has encountered a fatal error";
+    if (abort_message && strlen(abort_message) > 0) {
+        message += ": ";
+        message += abort_message;
+    }
+    message += "\nNative backtrace:\n";
+    message += getNativeBacktrace();
+
+    if (env != nullptr) {
+        jclass exClass = nativeFrameworkException;
+        if (exClass == nullptr) {
+            exClass = env->FindClass("com/android/layoutlib/bridge/NativeFrameworkException");
+        }
+        if (exClass != nullptr) {
+            env->ThrowNew(exClass, message.c_str());
+        } else {
+            if (env->ExceptionCheck()) {
+                env->ExceptionClear();
+            }
+            jniThrowRuntimeException(env, message.c_str());
+        }
+    } else {
+        fprintf(stderr, "%s\n", message.c_str());
+    }
 }
 
 class LayoutlibRuntime : public AndroidRuntime {
@@ -148,6 +225,10 @@ JNIEXPORT jint JNI_OnLoad(JavaVM* vm, void*) {
     getLogId = GetStaticMethodIDOrDie(env, bridge, "getLog",
                                       "()Lcom/android/ide/common/rendering/api/ILayoutLog;");
 
+    nativeFrameworkException =
+            FindClassOrDie(env, "com/android/layoutlib/bridge/NativeFrameworkException");
+    nativeFrameworkException = MakeGlobalRefOrDie(env, nativeFrameworkException);
+
     Vector<String8> args;
     LayoutlibRuntime runtime;
 
@@ -162,4 +243,5 @@ JNIEXPORT void JNI_OnUnload(JavaVM* vm, void*) {
     vm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6);
     env->DeleteGlobalRef(bridge);
     env->DeleteGlobalRef(layoutLog);
+    env->DeleteGlobalRef(nativeFrameworkException);
 }
