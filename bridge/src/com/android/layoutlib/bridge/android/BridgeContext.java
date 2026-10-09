@@ -770,6 +770,7 @@ public class BridgeContext extends Context {
             case CONTENT_CAPTURE_MANAGER_SERVICE:
             case ALARM_SERVICE:
             case CAPTIONING_SERVICE:
+            case KEYGUARD_SERVICE:
             case TELEPHONY_SERVICE:
             case WIFI_SERVICE:
                 return null;
