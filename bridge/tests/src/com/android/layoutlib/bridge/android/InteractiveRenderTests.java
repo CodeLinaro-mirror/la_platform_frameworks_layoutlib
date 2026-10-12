@@ -31,12 +31,14 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewRootImpl_Accessor;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.WindowManagerGlobal;
+import android.view.animation.AnimationUtils;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
@@ -122,6 +124,54 @@ public class InteractiveRenderTests extends InteractiveTestBase {
 
         // 5. Verify listener was called
         assertTrue("Button was not clicked", mButtonClicked);
+    }
+
+    @Test
+    public void testInitialUptimeAndAnimationTimeNonZero() {
+        String layoutStr = "<FrameLayout xmlns:android=\"http://schemas.android.com/apk/res/android\"\n" +
+                "              android:layout_width=\"match_parent\"\n" +
+                "              android:layout_height=\"match_parent\"/>";
+
+        LayoutPullParser parser = LayoutPullParser.createFromString(layoutStr);
+        LayoutlibBridgeClientCallback callback =
+                new LayoutlibBridgeClientCallback(getLogger(), mDefaultClassLoader,
+                        "com.android.layoutlib.test.myapplication");
+        SessionParams params = getSessionParamsBuilder()
+                .setParser(parser)
+                .setCallback(callback)
+                .disableDecoration()
+                .build();
+
+        RenderSession session = sBridge.createSession(params);
+        try {
+            long expectedInitialMillis =
+                    TimeUnit.NANOSECONDS.toMillis(SessionInteractiveData.INITIAL_TIME_OFFSET_NANOS);
+            long[] initialTimes = new long[2];
+            session.execute(() -> {
+                initialTimes[0] = SystemClock.uptimeMillis();
+                initialTimes[1] = AnimationUtils.currentAnimationTimeMillis();
+            });
+            assertTrue("Initial SystemClock.uptimeMillis() should be > 0", initialTimes[0] > 0L);
+            assertTrue("Initial AnimationUtils.currentAnimationTimeMillis() should be > 0",
+                    initialTimes[1] > 0L);
+            assertEquals(expectedInitialMillis, initialTimes[0]);
+            assertEquals(expectedInitialMillis, initialTimes[1]);
+
+            session.setSystemTimeNanos(0L);
+            long[] zeroSetTimes = new long[2];
+            session.execute(() -> {
+                zeroSetTimes[0] = SystemClock.uptimeMillis();
+                zeroSetTimes[1] = AnimationUtils.currentAnimationTimeMillis();
+            });
+            assertTrue("SystemClock.uptimeMillis() after setSystemTimeNanos(0) should be > 0",
+                    zeroSetTimes[0] > 0L);
+            assertTrue("AnimationUtils.currentAnimationTimeMillis() after setSystemTimeNanos(0) "
+                    + "should be > 0", zeroSetTimes[1] > 0L);
+            assertEquals(expectedInitialMillis, zeroSetTimes[0]);
+            assertEquals(expectedInitialMillis, zeroSetTimes[1]);
+        } finally {
+            session.dispose();
+        }
     }
 
     @Test
