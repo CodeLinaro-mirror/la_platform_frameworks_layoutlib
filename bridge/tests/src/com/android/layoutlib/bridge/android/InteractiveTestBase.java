@@ -19,13 +19,8 @@ package com.android.layoutlib.bridge.android;
 import com.android.ide.common.rendering.api.RenderSession;
 import com.android.ide.common.rendering.api.SessionParams;
 import com.android.ide.common.rendering.api.Result;
-import com.android.internal.lang.System_Delegate;
 
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
-
-import java.awt.event.KeyEvent;
-import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -37,12 +32,13 @@ import static org.junit.Assert.assertTrue;
 public abstract class InteractiveTestBase extends RenderTestBase {
 
     protected RenderSession mSession;
+    private long mCurrentTimeNanos = 0;
 
     /**
      * Starts an interactive session with the given parameters.
      */
     public void startSession(@NotNull SessionParams params) {
-        System_Delegate.setNanosTime(TimeUnit.MILLISECONDS.toNanos(871732800000L));
+        mCurrentTimeNanos = 0;
 
         mSession = sBridge.createSession(params);
         assertNotNull("Session creation failed", mSession);
@@ -80,11 +76,10 @@ public abstract class InteractiveTestBase extends RenderTestBase {
      */
     public void advanceTime(long durationNanos) {
         if (mSession != null) {
-            long currentNanos = System_Delegate.nanoTime();
-            long newNanos = currentNanos + durationNanos;
-            System_Delegate.setNanosTime(newNanos);
+            mCurrentTimeNanos += durationNanos;
+            mSession.setSystemTimeNanos(mCurrentTimeNanos);
             mSession.setElapsedFrameTimeNanos(durationNanos);
-            mSession.executeCallbacks(newNanos);
+            mSession.executeCallbacks(mCurrentTimeNanos);
         }
     }
 }
