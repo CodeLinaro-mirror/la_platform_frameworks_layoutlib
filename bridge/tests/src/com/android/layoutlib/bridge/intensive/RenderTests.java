@@ -16,6 +16,7 @@
 
 package com.android.layoutlib.bridge.intensive;
 
+import com.android.ide.common.rendering.api.ArrayResourceValueImpl;
 import com.android.ide.common.rendering.api.RecyclableImage;
 import com.android.ide.common.rendering.api.RenderSession;
 import com.android.ide.common.rendering.api.ResourceNamespace;
@@ -24,6 +25,7 @@ import com.android.ide.common.rendering.api.ResourceValueImpl;
 import com.android.ide.common.rendering.api.Result;
 import com.android.ide.common.rendering.api.SessionParams;
 import com.android.ide.common.rendering.api.SessionParams.RenderingMode;
+import com.android.ide.common.rendering.api.TextResourceValueImpl;
 import com.android.ide.common.rendering.api.ViewInfo;
 import com.android.ide.common.rendering.api.XmlParserFactory;
 import com.android.ide.common.resources.ResourceValueMap;
@@ -51,17 +53,24 @@ import org.xmlpull.v1.XmlPullParser;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.res.AssetManager;
+import android.content.res.BridgeTypedArray;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.content.res.Resources_Delegate;
 import android.graphics.Color;
+import android.graphics.Typeface;
+import android.text.Spanned;
+import android.text.format.DateUtils;
+import android.text.style.StyleSpan;
 import android.util.DisplayMetrics;
 import android.util.StateSet;
+import android.util.TypedValue;
 import android.view.View;
 import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import java.awt.BasicStroke;
 import java.awt.Dimension;
@@ -2561,5 +2570,113 @@ public class RenderTests extends RenderTestBase {
         } finally {
             session.dispose();
         }
+    }
+
+    @Test
+    public void testXliffStringResources() {
+        LayoutPullParser parser = LayoutPullParser.createFromString("""
+                <TextView xmlns:android="http://schemas.android.com/apk/res/android"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="@android:string/elapsed_time_short_format_mm_ss" />
+                """);
+        LayoutLibTestCallback layoutLibCallback =
+                new LayoutLibTestCallback(getLogger(), mDefaultClassLoader);
+
+        TextResourceValueImpl styledXliffResVal = new TextResourceValueImpl(
+                ResourceNamespace.ANDROID,
+                "elapsed_time_short_format_h_mm_ss",
+                "(1):(23):(45)",
+                "<b><xliff:g id=\"hours\" example=\"1\">%1$d</xliff:g></b>"
+                        + ":<xliff:g id=\"minutes\" example=\"23\">%2$02d</xliff:g>"
+                        + ":<xliff:g id=\"seconds\" example=\"45\">%3$02d</xliff:g>",
+                null) {
+            @Override
+            public String getRenderingValue() {
+                return "<b>%1$d</b>:%2$02d:%3$02d";
+            }
+        };
+        ResourceValueMap stringOverlay = ResourceValueMap.create();
+        stringOverlay.put(styledXliffResVal);
+
+        ArrayResourceValueImpl xliffArray = new ArrayResourceValueImpl(
+                ResourceNamespace.ANDROID, "emailAddressTypes", null) {
+            {
+                addElement("@android:string/elapsed_time_short_format_mm_ss");
+                addElement("@android:string/elapsed_time_short_format_h_mm_ss");
+            }
+        };
+        ResourceValueMap arrayOverlay = ResourceValueMap.create();
+        arrayOverlay.put(xliffArray);
+        Map<ResourceType, ResourceValueMap> frameworkOverlay = Map.of(
+                ResourceType.STRING, stringOverlay,
+                ResourceType.ARRAY, arrayOverlay);
+
+        SessionParams params = getSessionParamsBuilder()
+                .setConfigGenerator(ConfigGenerator.NEXUS_5)
+                .setParser(parser)
+                .setCallback(layoutLibCallback)
+                .setTheme("Theme.Material.Light.NoActionBar.Fullscreen", false)
+                .setFrameworkOverlayResources(frameworkOverlay)
+                .build();
+
+        render(sBridge, params, -1, session -> {
+            View view = (View) session.getRootViews().getFirst().getViewObject();
+            Resources resources = view.getResources();
+
+            assertEquals("02:34", DateUtils.formatElapsedTime(154));
+            assertEquals("%1$02d:%2$02d",
+                    resources.getString(R.string.elapsed_time_short_format_mm_ss));
+            assertEquals("02:34",
+                    resources.getString(R.string.elapsed_time_short_format_mm_ss, 2, 34));
+            assertEquals("%1$02d:%2$02d",
+                    resources.getText(R.string.elapsed_time_short_format_mm_ss).toString());
+
+            TypedValue outValue = new TypedValue();
+            resources.getValue(R.string.elapsed_time_short_format_mm_ss, outValue, true);
+            assertEquals(TypedValue.TYPE_STRING, outValue.type);
+            assertEquals("%1$02d:%2$02d", outValue.string.toString());
+
+            assertArrayEquals(new String[]{"%1$02d:%2$02d", "%1$d:%2$02d:%3$02d"},
+                    resources.getStringArray(R.array.emailAddressTypes));
+            CharSequence[] textArray = resources.getTextArray(R.array.emailAddressTypes);
+            assertEquals(2, textArray.length);
+            assertEquals("%1$02d:%2$02d", textArray[0].toString());
+            assertEquals("%1$d:%2$02d:%3$02d", textArray[1].toString());
+            assertTrue(textArray[1] instanceof Spanned);
+            StyleSpan[] spans = ((Spanned) textArray[1]).getSpans(
+                    0, textArray[1].length(), StyleSpan.class);
+            assertEquals(1, spans.length);
+            assertEquals(Typeface.BOLD, spans[0].getStyle());
+
+            BridgeTypedArray ta = Resources_Delegate.newTypeArray(resources, 2);
+            TextResourceValueImpl textResVal = new TextResourceValueImpl(
+                    ResourceNamespace.ANDROID,
+                    "elapsed_time_short_format_mm_ss",
+                    "(1):(23)",
+                    "<xliff:g id=\"minutes\" example=\"1\">%1$02d</xliff:g>"
+                            + ":<xliff:g id=\"seconds\" example=\"23\">%2$02d</xliff:g>",
+                    null) {
+                @Override
+                public String getRenderingValue() {
+                    return "%1$02d:%2$02d";
+                }
+            };
+            ta.bridgeSetValue(0, "text", ResourceNamespace.ANDROID, android.R.attr.text,
+                    textResVal);
+            ta.bridgeSetValue(1, "entries", ResourceNamespace.ANDROID, android.R.attr.entries,
+                    xliffArray);
+            ta.sealArray();
+            assertEquals("%1$02d:%2$02d", ta.getString(0));
+            assertEquals("%1$02d:%2$02d", ta.getText(0).toString());
+            CharSequence[] taTextArray = ta.getTextArray(1);
+            assertEquals(2, taTextArray.length);
+            assertTrue(taTextArray[1] instanceof Spanned);
+            TypedValue taValue = new TypedValue();
+            assertTrue(ta.getValue(0, taValue));
+            assertEquals("%1$02d:%2$02d", taValue.string.toString());
+
+            assertEquals("%1$02d:%2$02d", ((TextView) view).getText().toString());
+        });
     }
 }
