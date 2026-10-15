@@ -2620,7 +2620,7 @@ public class RenderTests extends RenderTestBase {
                 .setFrameworkOverlayResources(frameworkOverlay)
                 .build();
 
-        render(sBridge, params, -1, session -> {
+        render(sBridge, params, -1, session -> session.execute(() -> {
             View view = (View) session.getRootViews().getFirst().getViewObject();
             Resources resources = view.getResources();
 
@@ -2677,6 +2677,6 @@ public class RenderTests extends RenderTestBase {
             assertEquals("%1$02d:%2$02d", taValue.string.toString());
 
             assertEquals("%1$02d:%2$02d", ((TextView) view).getText().toString());
-        });
+        }));
     }
 }
