@@ -157,4 +157,22 @@ public class ResourceHelperTest {
             assertEquals(ends[i], spannedString.getSpanEnd(spans[i]));
         }
     }
+
+    @Test
+    public void testGetTextWithXliffRenderingValue() {
+        ResourceValue resourceValue =
+                new TextResourceValueImpl(ResourceNamespace.ANDROID,
+                        "elapsed_time_short_format_mm_ss",
+                        "(1):(23)",
+                        "<xliff:g id=\"minutes\" example=\"1\">%1$02d</xliff:g>"
+                                + ":<xliff:g id=\"seconds\" example=\"23\">%2$02d</xliff:g>",
+                        null) {
+                    @Override
+                    public String getRenderingValue() {
+                        return "%1$02d:%2$02d";
+                    }
+                };
+        CharSequence text = ResourceHelper.getText(resourceValue);
+        assertEquals("%1$02d:%2$02d", text.toString());
+    }
 }

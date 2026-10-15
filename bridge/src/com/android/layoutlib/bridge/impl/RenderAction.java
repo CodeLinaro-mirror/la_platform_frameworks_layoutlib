@@ -374,6 +374,8 @@ public abstract class RenderAction<T extends RenderParams> {
             Bitmap.sAllBitmaps.clear();
             Bridge.clearBitmapCaches(mParams.getProjectKey());
         }
+
+        sCurrentContext = null;
     }
 
     public static BridgeContext getCurrentContext() {
