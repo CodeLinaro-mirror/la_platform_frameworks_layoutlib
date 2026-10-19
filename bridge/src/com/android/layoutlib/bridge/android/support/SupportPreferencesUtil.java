@@ -122,7 +122,7 @@ public class SupportPreferencesUtil {
     private static Context getThemedContext(@NonNull BridgeContext bridgeContext) {
         RenderResources resources = bridgeContext.getRenderResources();
         ResourceValue preferenceTheme = resources.findItemInTheme(
-                bridgeContext.createAppCompatAttrReference("preferenceTheme"));
+                BridgeContext.createAppCompatAttrReference("preferenceTheme"));
 
         if (preferenceTheme != null) {
             // resolve it, if needed.
@@ -131,7 +131,7 @@ public class SupportPreferencesUtil {
             // The current theme does not define "preferenceTheme" so we will use the default
             // "PreferenceThemeOverlay" if available.
             preferenceTheme = resources.getStyle(
-                    bridgeContext.createAppCompatResourceReference(ResourceType.STYLE,
+                    BridgeContext.createAppCompatResourceReference(ResourceType.STYLE,
                             "PreferenceThemeOverlay"));
         }
         if (preferenceTheme instanceof StyleResourceValue) {

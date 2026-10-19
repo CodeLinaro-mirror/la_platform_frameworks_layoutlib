@@ -42,9 +42,6 @@ import java.io.IOException;
 import java.io.InputStream;
 
 public class SysUiResources {
-    private static final ResourceNamespace PRIVATE_LAYOUTLIB_NAMESPACE =
-            ResourceNamespace.fromPackageName("com.android.layoutlib");
-
     @NotNull
     public static BridgeXmlBlockParser loadXml(BridgeContext context, int apiLevel, String
             layoutName) {
@@ -55,8 +52,7 @@ public class SysUiResources {
                 try {
                     XmlPullParser parser = ParserFactory.create(stream, layoutName);
 
-                    // TODO(b/156609434): does the namespace matter here?
-                    return new BridgeXmlBlockParser(parser, context, PRIVATE_LAYOUTLIB_NAMESPACE);
+                    return new BridgeXmlBlockParser(parser, context, ResourceNamespace.ANDROID);
                 } catch (XmlPullParserException e) {
                     // Should not happen as the resource is bundled with the jar, and  ParserFactory should
                     // have been initialized.
