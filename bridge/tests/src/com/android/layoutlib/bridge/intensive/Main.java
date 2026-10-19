@@ -40,6 +40,7 @@ import org.junit.runners.Suite.SuiteClasses;
 
 import android.content.res.BridgeTypedArrayTest;
 import android.content.res.Resources_DelegateTest;
+import android.os.HandlerThread_DelegateTest;
 import android.provider.Settings_Secure_DelegateTest;
 import android.provider.Settings_Global_DelegateTest;
 import android.provider.Settings_System_DelegateTest;
@@ -57,6 +58,6 @@ import android.util.BridgeXmlPullAttributesTest;
         AccessibilityValidatorTests.class, BridgeTypedArrayTest.class, ValidatorResultTests.class,
         BitmapTest.class, DynamicRenderResourcesTest.class, AccessibilityTest.class,
         ChoreographerCallbacksTest.class, HandlerMessageQueueTest.class, LayoutlibRecyclableImageTest.class,
-        RenderSessionDisposeTest.class, InteractiveRenderTests.class})
+        RenderSessionDisposeTest.class, InteractiveRenderTests.class, HandlerThread_DelegateTest.class})
 public class Main {
 }
