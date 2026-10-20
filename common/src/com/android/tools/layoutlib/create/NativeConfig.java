@@ -52,6 +52,7 @@ public class NativeConfig {
             "android.content.res.Resources#getDrawable",
             "android.content.res.Resources#getFloat",
             "android.content.res.Resources#getFont",
+            "android.content.res.Resources#getFraction",
             "android.content.res.Resources#getIdentifier",
             "android.content.res.Resources#getIntArray",
             "android.content.res.Resources#getInteger",
