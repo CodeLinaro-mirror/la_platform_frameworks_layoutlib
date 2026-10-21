@@ -31,7 +31,9 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.os.Handler;
 import android.os.SystemClock;
+import android.view.Choreographer;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewRootImpl_Accessor;
@@ -371,6 +373,65 @@ public class InteractiveRenderTests extends InteractiveTestBase {
                     insets.isVisible(WindowInsets.Type.ime()));
             assertEquals(0, insets.getInsets(WindowInsets.Type.ime()).bottom);
         });
+    }
+
+    @Test
+    public void testExecuteCallbacksDrainsHandlerPostedDuringFrame() {
+        String layoutStr =
+                "<FrameLayout xmlns:android=\"http://schemas.android.com/apk/res/android\"\n"
+                        + "    android:layout_width=\"match_parent\"\n"
+                        + "    android:layout_height=\"match_parent\" />";
+        LayoutPullParser parser = LayoutPullParser.createFromString(layoutStr);
+        LayoutlibBridgeClientCallback callback =
+                new LayoutlibBridgeClientCallback(getLogger(), mDefaultClassLoader,
+                        "com.android.layoutlib.test.myapplication");
+        SessionParams params = getSessionParamsBuilder()
+                .setParser(parser)
+                .setCallback(callback)
+                .disableDecoration()
+                .build();
+
+        RenderSession session = sBridge.createSession(params);
+        try {
+            long baseTimeNanos = TimeUnit.MILLISECONDS.toNanos(1000);
+            session.setSystemTimeNanos(baseTimeNanos);
+
+            boolean[] preFrameHandlerExecuted = new boolean[1];
+            boolean[] frameCallbackExecuted = new boolean[1];
+            boolean[] immediateHandlerExecuted = new boolean[1];
+            boolean[] delayedHandlerExecuted = new boolean[1];
+
+            session.execute(() -> {
+                Handler handler = new Handler();
+                handler.post(() -> {
+                    preFrameHandlerExecuted[0] = true;
+                    Choreographer.getInstance().postFrameCallback(frameTimeNanos -> {
+                        frameCallbackExecuted[0] = true;
+                        handler.post(() -> immediateHandlerExecuted[0] = true);
+                        handler.postDelayed(() -> delayedHandlerExecuted[0] = true, 100);
+                    });
+                });
+            });
+
+            boolean hasMoreCallbacks = session.executeCallbacks(baseTimeNanos);
+            assertTrue("Pre-frame Handler callback should have executed",
+                    preFrameHandlerExecuted[0]);
+            assertTrue("Frame callback should have executed", frameCallbackExecuted[0]);
+            assertTrue("Immediate Handler callback posted during doFrame should execute in the "
+                    + "same executeCallbacks call", immediateHandlerExecuted[0]);
+            assertFalse("Delayed Handler callback posted during doFrame should not execute early",
+                    delayedHandlerExecuted[0]);
+            assertTrue("executeCallbacks should report pending delayed Handler callback",
+                    hasMoreCallbacks);
+
+            hasMoreCallbacks =
+                    session.executeCallbacks(baseTimeNanos + TimeUnit.MILLISECONDS.toNanos(100));
+            assertTrue("Delayed Handler callback should execute after delay elapses",
+                    delayedHandlerExecuted[0]);
+            assertFalse("No more Handler callbacks should remain", hasMoreCallbacks);
+        } finally {
+            session.dispose();
+        }
     }
 }
 
