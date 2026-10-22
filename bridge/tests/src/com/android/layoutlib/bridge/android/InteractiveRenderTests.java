@@ -21,6 +21,7 @@ import com.android.ide.common.rendering.api.SessionParams;
 import com.android.ide.common.rendering.api.ViewInfo;
 import com.android.layoutlib.bridge.SessionInteractiveData;
 import com.android.layoutlib.bridge.bars.SoftKeyboardBar;
+import com.android.layoutlib.bridge.impl.RenderAction;
 import com.android.layoutlib.bridge.intensive.setup.LayoutPullParser;
 import com.android.layoutlib.bridge.intensive.setup.LayoutlibBridgeClientCallback;
 
@@ -45,12 +46,15 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -432,6 +436,164 @@ public class InteractiveRenderTests extends InteractiveTestBase {
         } finally {
             session.dispose();
         }
+    }
+
+    public static class DefaultExecutorCaller implements Runnable {
+        private final Runnable mDelegate;
+
+        public DefaultExecutorCaller(Runnable delegate) {
+            mDelegate = delegate;
+        }
+
+        @Override
+        public void run() {
+            mDelegate.run();
+        }
+    }
+
+    @Test
+    public void testDefaultExecutorCallbacksWhenSessionReleased() throws Exception {
+        String layoutStr =
+                "<FrameLayout xmlns:android=\"http://schemas.android.com/apk/res/android\"\n"
+                        + "    android:layout_width=\"match_parent\"\n"
+                        + "    android:layout_height=\"match_parent\" />";
+        LayoutPullParser parser = LayoutPullParser.createFromString(layoutStr);
+
+        ClassLoader customClassLoader = new ClassLoader(getClass().getClassLoader()) {
+            @Override
+            protected Class<?> loadClass(String name, boolean resolve)
+                    throws ClassNotFoundException {
+                if (name.equals(DefaultExecutorCaller.class.getName())) {
+                    String path = name.replace('.', '/') + ".class";
+                    try (InputStream is = getParent().getResourceAsStream(path)) {
+                        assertNotNull(is);
+                        byte[] bytes = is.readAllBytes();
+                        Class<?> c = defineClass(name, bytes, 0, bytes.length);
+                        if (resolve) {
+                            resolveClass(c);
+                        }
+                        return c;
+                    } catch (IOException e) {
+                        throw new ClassNotFoundException(name, e);
+                    }
+                }
+                return super.loadClass(name, resolve);
+            }
+        };
+        Class<?> callerClass = customClassLoader.loadClass(DefaultExecutorCaller.class.getName());
+
+        boolean[] composeAvailable = new boolean[]{false};
+        int[] findComposeClassCount = new int[]{0};
+        LayoutlibBridgeClientCallback callback =
+                new LayoutlibBridgeClientCallback(getLogger(), mDefaultClassLoader,
+                        "com.android.layoutlib.test.myapplication") {
+                    @Override
+                    public Class<?> findClass(String name) throws ClassNotFoundException {
+                        if ("androidx.compose.ui.tooling.ComposeViewAdapter".equals(name)) {
+                            if (!composeAvailable[0]) {
+                                throw new ClassNotFoundException(name);
+                            }
+                            findComposeClassCount[0]++;
+                            return callerClass;
+                        }
+                        return super.findClass(name);
+                    }
+                };
+
+        SessionParams params = getSessionParamsBuilder()
+                .setParser(parser)
+                .setCallback(callback)
+                .disableDecoration()
+                .build();
+
+        RenderSession session = sBridge.createSession(params);
+        try {
+            long baseTimeNanos = TimeUnit.MILLISECONDS.toNanos(5000);
+            session.setSystemTimeNanos(baseTimeNanos);
+
+            Handler[] handler = new Handler[1];
+            Choreographer[] choreographer = new Choreographer[1];
+            session.execute(() -> {
+                handler[0] = new Handler();
+                choreographer[0] = Choreographer.getInstance();
+            });
+
+            // Outside session.execute(), the session has been released and sCurrentContext is null.
+            assertNull(RenderAction.getCurrentContext());
+
+            // Before Compose classes are available, findContextFor returns null without poisoning
+            // the cache for subsequent lookups.
+            assertNull(RenderAction.findContextFor(customClassLoader));
+            composeAvailable[0] = true;
+
+            long[] observedUptimeMillis = new long[1];
+            boolean[] immediateHandlerExecuted = new boolean[1];
+            boolean[] frontOfQueueHandlerExecuted = new boolean[1];
+            boolean[] delayedHandlerExecuted = new boolean[1];
+            boolean[] delayedFrameExecuted = new boolean[1];
+            boolean[] removedFrameExecuted = new boolean[1];
+            Runnable removedFrameCallback = () -> removedFrameExecuted[0] = true;
+
+            Runnable action = () -> {
+                observedUptimeMillis[0] = SystemClock.uptimeMillis();
+                handler[0].post(() -> immediateHandlerExecuted[0] = true);
+                handler[0].postAtFrontOfQueue(() -> frontOfQueueHandlerExecuted[0] = true);
+                handler[0].postDelayed(() -> delayedHandlerExecuted[0] = true, 100);
+                choreographer[0].postCallbackDelayed(Choreographer.CALLBACK_ANIMATION,
+                        () -> delayedFrameExecuted[0] = true, null, 100);
+                choreographer[0].postCallbackDelayed(Choreographer.CALLBACK_ANIMATION,
+                        removedFrameCallback, null, 100);
+                choreographer[0].removeCallbacks(Choreographer.CALLBACK_ANIMATION,
+                        removedFrameCallback, null);
+            };
+            Runnable caller = (Runnable) callerClass.getConstructor(Runnable.class)
+                    .newInstance(action);
+
+            Thread defaultExecutorThread =
+                    new Thread(caller, "kotlinx.coroutines.DefaultExecutor");
+            defaultExecutorThread.start();
+            defaultExecutorThread.join();
+
+            assertEquals(1, findComposeClassCount[0]);
+
+            long expectedBaseUptimeMillis =
+                    TimeUnit.NANOSECONDS.toMillis(
+                            SessionInteractiveData.INITIAL_TIME_OFFSET_NANOS + baseTimeNanos);
+            assertEquals(expectedBaseUptimeMillis, observedUptimeMillis[0]);
+
+            // Advance by 50ms: immediate and front-of-queue Handler callbacks should execute,
+            // while 100ms delayed Handler and Choreographer callbacks must not execute yet.
+            session.executeCallbacks(baseTimeNanos + TimeUnit.MILLISECONDS.toNanos(50));
+            assertTrue("Immediate Handler callback posted from DefaultExecutor should execute",
+                    immediateHandlerExecuted[0]);
+            assertTrue("Front-of-queue Handler callback posted from DefaultExecutor should execute",
+                    frontOfQueueHandlerExecuted[0]);
+            assertFalse("Delayed Handler callback executed too early",
+                    delayedHandlerExecuted[0]);
+            assertFalse("Delayed Choreographer callback executed too early",
+                    delayedFrameExecuted[0]);
+
+            // Advance by 150ms: both 100ms delayed callbacks should now execute.
+            session.executeCallbacks(baseTimeNanos + TimeUnit.MILLISECONDS.toNanos(150));
+            assertTrue("Delayed Handler callback should have executed",
+                    delayedHandlerExecuted[0]);
+            assertTrue("Delayed Choreographer callback should have executed",
+                    delayedFrameExecuted[0]);
+            assertFalse("Removed Choreographer callback should not have executed",
+                    removedFrameExecuted[0]);
+        } finally {
+            session.dispose();
+        }
+
+        BridgeContext[] contextAfterDispose = new BridgeContext[1];
+        Runnable afterDisposeCaller = (Runnable) callerClass.getConstructor(Runnable.class)
+                .newInstance((Runnable) () ->
+                        contextAfterDispose[0] = RenderAction.getCurrentOrCallingContext());
+        Thread afterDisposeThread =
+                new Thread(afterDisposeCaller, "kotlinx.coroutines.DefaultExecutor");
+        afterDisposeThread.start();
+        afterDisposeThread.join();
+        assertNull(contextAfterDispose[0]);
     }
 }
 

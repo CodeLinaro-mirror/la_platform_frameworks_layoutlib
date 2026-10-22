@@ -20,6 +20,7 @@ import com.android.layoutlib.bridge.android.BridgeContext;
 import java.util.concurrent.TimeUnit;
 
 import static com.android.layoutlib.bridge.impl.RenderAction.getCurrentContext;
+import static com.android.layoutlib.bridge.impl.RenderAction.getCurrentOrCallingContext;
 
 /**
  * Provides alternative implementations of methods that don't exist on the host VM.
@@ -46,7 +47,7 @@ public class System_Delegate {
     public static void setBootTimeNanos(long nanos) {}
 
     public static long nanoTime() {
-        BridgeContext context = getCurrentContext();
+        BridgeContext context = getCurrentOrCallingContext();
         if (context != null) {
             return context.getSessionInteractiveData().getNanosTime();
         }
