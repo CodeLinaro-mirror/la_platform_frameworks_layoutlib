@@ -16,7 +16,9 @@
 
 package com.android.layoutlib.bridge.android;
 
+import com.android.ide.common.rendering.api.RecyclableImage;
 import com.android.ide.common.rendering.api.RenderSession;
+import com.android.ide.common.rendering.api.Result;
 import com.android.ide.common.rendering.api.SessionParams;
 import com.android.ide.common.rendering.api.ViewInfo;
 import com.android.layoutlib.bridge.SessionInteractiveData;
@@ -46,6 +48,7 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
 
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
@@ -67,7 +70,8 @@ public class InteractiveRenderTests extends InteractiveTestBase {
     @After
     public void cleanup() {
         endSession();
-        SessionInteractiveData.sLastSessionTime.remove();
+        SessionInteractiveData.sLastSessionTime.set(
+                SessionInteractiveData.INITIAL_TIME_OFFSET_NANOS);
     }
 
     @Test
@@ -594,6 +598,106 @@ public class InteractiveRenderTests extends InteractiveTestBase {
         afterDisposeThread.start();
         afterDisposeThread.join();
         assertNull(contextAfterDispose[0]);
+    }
+
+    @Test
+    public void testMonotonicClockAcrossThreadsAndForcedRedrawAfterClockReset() throws Exception {
+        // 1. Verify that advancing session time on one thread advances sLastSessionTime
+        // monotonically for subsequent sessions created on other threads.
+        String layoutStr =
+                "<FrameLayout xmlns:android=\"http://schemas.android.com/apk/res/android\"\n" +
+                        "    android:layout_width=\"100dp\"\n" +
+                        "    android:layout_height=\"100dp\"\n" +
+                        "    android:background=\"#FF0000\" />";
+        LayoutPullParser parser1 = LayoutPullParser.createFromString(layoutStr);
+        LayoutlibBridgeClientCallback callback1 =
+                new LayoutlibBridgeClientCallback(getLogger(), mDefaultClassLoader,
+                        "com.android.layoutlib.test.myapplication");
+
+        SessionParams params1 = getSessionParamsBuilder().setParser(parser1).setCallback(
+                callback1).disableDecoration().build();
+
+        long highTimeNanos = TimeUnit.SECONDS.toNanos(10);
+        RenderSession session1 = sBridge.createSession(params1);
+        try {
+            session1.setSystemTimeNanos(highTimeNanos);
+            session1.executeCallbacks(highTimeNanos);
+            Result res1 = session1.render(50000);
+            assertTrue(res1.isSuccess());
+        } finally {
+            session1.dispose();
+        }
+
+        // On a separate thread, create a new SessionInteractiveData and verify its base offset
+        // preserves the monotonic high-water mark rather than resetting to INITIAL_TIME_OFFSET_NANOS.
+        long[] observedOffset = new long[1];
+        Thread workerThread = new Thread(() -> {
+            SessionInteractiveData data = new SessionInteractiveData();
+            observedOffset[0] = data.getNanosTime();
+        });
+        workerThread.start();
+        workerThread.join();
+
+        long expectedMinOffset = SessionInteractiveData.INITIAL_TIME_OFFSET_NANOS + highTimeNanos;
+        assertTrue("Expected offset >= " + expectedMinOffset + " but was " + observedOffset[0],
+                observedOffset[0] >= expectedMinOffset);
+
+        // 2. Verify that even if sLastSessionTime is artificially reset (simulating clock desync
+        // where native TimeLord::mFrameTimeNanos remains at highTimeNanos),
+        // LayoutlibRenderer.forceDrawNextFrame() ensures CanvasContext does not skip rendering
+        // when a subsequent session renders at an earlier time.
+        SessionInteractiveData.sLastSessionTime.set(
+                SessionInteractiveData.INITIAL_TIME_OFFSET_NANOS);
+
+        LayoutPullParser parser2 = LayoutPullParser.createFromString(layoutStr);
+        LayoutlibBridgeClientCallback callback2 =
+                new LayoutlibBridgeClientCallback(getLogger(), mDefaultClassLoader,
+                        "com.android.layoutlib.test.myapplication");
+
+        SessionParams params2 = getSessionParamsBuilder().setParser(parser2).setCallback(
+                callback2).disableDecoration().build();
+
+        RenderSession session2 = sBridge.createSession(params2);
+        try {
+            session2.setSystemTimeNanos(0);
+            session2.executeCallbacks(0);
+            Result res2 = session2.render(50000);
+            assertTrue(res2.isSuccess());
+
+            RecyclableImage rec1 = session2.getRecyclableImage();
+            assertNotNull(rec1);
+            BufferedImage imgInitial = rec1.getCopy();
+            assertNotNull(imgInitial);
+            assertEquals("Initial background should be red", 0xFFFF0000, imgInitial.getRGB(50, 50));
+            rec1.close();
+
+            // Mutate background to green
+            session2.execute(() -> {
+                List<ViewInfo> roots = session2.getRootViews();
+                assertFalse(roots.isEmpty());
+                View view = (View) roots.getFirst().getViewObject();
+                view.setBackgroundColor(0xFF00FF00);
+                view.invalidate();
+            });
+
+            // Advance time to 2 seconds (< highTimeNanos = 10s)
+            long secondRenderTimeNanos = TimeUnit.SECONDS.toNanos(2);
+            session2.setSystemTimeNanos(secondRenderTimeNanos);
+            session2.executeCallbacks(secondRenderTimeNanos);
+
+            Result res3 = session2.render(50000);
+            assertTrue(res3.isSuccess());
+
+            RecyclableImage rec2 = session2.getRecyclableImage();
+            assertNotNull(rec2);
+            BufferedImage imgUpdated = rec2.getCopy();
+            assertNotNull(imgUpdated);
+            assertEquals("Updated background should be green", 0xFF00FF00,
+                    imgUpdated.getRGB(50, 50));
+            rec2.close();
+        } finally {
+            session2.dispose();
+        }
     }
 }
 
