@@ -114,6 +114,7 @@ public class NativeConfig {
             "android.os.Trace#isEnabled",
             "android.os.Handler#sendMessageAtFrontOfQueue",
             "android.os.Handler#sendMessageAtTime",
+            "android.os.HandlerThread#getLooper",
             "android.os.HandlerThread#run",
             "android.os.SystemProperties#addChangeCallback",
             "android.os.SystemProperties#find",
