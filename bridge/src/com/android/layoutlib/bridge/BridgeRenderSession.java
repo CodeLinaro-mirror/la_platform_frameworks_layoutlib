@@ -178,9 +178,9 @@ public class BridgeRenderSession extends RenderSession {
                     System_Delegate.setNanosTime(nanos);
                 }
                 long currentUptimeNanos = SystemClock_Delegate.uptimeNanos();
-                boolean hasMoreCallbacks = Handler_Delegate.executeCallbacks(currentUptimeNanos);
+                Handler_Delegate.executeCallbacks(currentUptimeNanos);
                 Choreographer_Delegate.doFrame(System_Delegate.nanoTime());
-                return hasMoreCallbacks;
+                return Handler_Delegate.executeCallbacks(currentUptimeNanos);
             } else {
                 Bridge.getLog().error(ILayoutLog.TAG_BROKEN, mLastResult.getErrorMessage(),
                         mLastResult.getException(), null, null);
