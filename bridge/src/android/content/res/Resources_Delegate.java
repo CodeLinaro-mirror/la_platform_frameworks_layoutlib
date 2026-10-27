@@ -718,6 +718,33 @@ public class Resources_Delegate {
     }
 
     @LayoutlibDelegate
+    static float getFraction(Resources resources, int id, int base, int pbase)
+            throws NotFoundException {
+        Pair<String, ResourceValue> value = getResourceValue(resources, id);
+
+        if (value != null) {
+            ResourceValue resValue = value.second;
+
+            assert resValue != null;
+            String v = resValue.getValue();
+            if (v != null) {
+                TypedValue tmpValue = new TypedValue();
+                if (ResourceHelper.parseFloatAttribute(
+                        value.first, v, tmpValue, false /*requireUnit*/) &&
+                        tmpValue.type == TypedValue.TYPE_FRACTION) {
+                    return TypedValue.complexToFraction(tmpValue.data, base, pbase);
+                }
+            }
+        }
+
+        // id was not found or not resolved. Throw a NotFoundException.
+        throwException(resources, id);
+
+        // this is not used since the method above always throws
+        return 0;
+    }
+
+    @LayoutlibDelegate
     static boolean getBoolean(Resources resources, int id) throws NotFoundException {
         Pair<String, ResourceValue> value = getResourceValue(resources, id);
 
