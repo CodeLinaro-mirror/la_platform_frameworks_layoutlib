@@ -12,8 +12,8 @@ public class SessionInteractiveData {
     @VisibleForTesting
     public static final long INITIAL_TIME_OFFSET_NANOS = TimeUnit.SECONDS.toNanos(1);
     @VisibleForTesting
-    public static final ThreadLocal<Long> sLastSessionTime =
-            ThreadLocal.withInitial(() -> INITIAL_TIME_OFFSET_NANOS);
+    public static final AtomicLong sLastSessionTime =
+            new AtomicLong(INITIAL_TIME_OFFSET_NANOS);
 
     private final HandlerMessageQueue mHandlerMessageQueue = new HandlerMessageQueue();
     private final ChoreographerCallbacks mChoreographerCallbacks = new ChoreographerCallbacks();
@@ -31,7 +31,7 @@ public class SessionInteractiveData {
 
     public void setNanosTime(long nanos) {
         mNanosTime.set(nanos);
-        sLastSessionTime.set(Math.max(sLastSessionTime.get(), nanos + mTimeOffset));
+        sLastSessionTime.accumulateAndGet(nanos + mTimeOffset, Math::max);
     }
 
     public long getNanosTime() {
