@@ -26,6 +26,7 @@ import com.android.tools.layoutlib.annotations.NotNull;
 import android.util.TimeUtils;
 
 import static com.android.layoutlib.bridge.impl.RenderAction.getCurrentContext;
+import static com.android.layoutlib.bridge.impl.RenderAction.getCurrentOrCallingContext;
 
 /**
  * Delegate overriding selected methods of android.os.Handler
@@ -39,7 +40,7 @@ public class Handler_Delegate {
     @LayoutlibDelegate
     /*package*/ static boolean sendMessageAtTime(Handler handler, Message msg, long uptimeMillis) {
         if (msg.callback != null) {
-            BridgeContext context = getCurrentContext();
+            BridgeContext context = getCurrentOrCallingContext();
             if (context == null) {
                 return true;
             }
@@ -61,7 +62,7 @@ public class Handler_Delegate {
     /*package*/ static boolean sendMessageAtFrontOfQueue(Handler handler, Message msg) {
         // We will also catch calls from the Choreographer that have no callback.
         if (msg.callback != null) {
-            BridgeContext context = getCurrentContext();
+            BridgeContext context = getCurrentOrCallingContext();
             if (context == null) {
                 return true;
             }

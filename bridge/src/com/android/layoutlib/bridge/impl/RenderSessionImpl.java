@@ -892,8 +892,12 @@ public class RenderSessionImpl extends RenderAction<SessionParams> {
      */
     @NonNull
     private List<View> getWindowViews() {
+        BridgeContext context = getContext();
+        if (context == null) {
+            return List.of();
+        }
         return WindowManagerGlobal.getInstance().getWindowViews().stream()
-                .filter(v -> BridgeContext.getBaseContext(v.getContext()) == getContext())
+                .filter(v -> BridgeContext.getBaseContext(v.getContext()) == context)
                 .sorted((v1, v2) -> {
                     WindowManager.LayoutParams p1 =
                             (WindowManager.LayoutParams) v1.getLayoutParams();
@@ -1547,16 +1551,19 @@ public class RenderSessionImpl extends RenderAction<SessionParams> {
 
     @Override
     public void release() {
-        if (Bridge.getLock().isHeldByCurrentThread()) {
-            BridgeWindowSession.setImeVisibilityListener(null);
-        }
-        super.release();
-        List<View> views = getWindowViews();
-        for (View view : views) {
-            ViewRootImpl viewRootImpl = view.getViewRootImpl();
-            if (viewRootImpl != null) {
-                ViewRootImpl_Accessor.detachFromWindow(viewRootImpl);
+        try {
+            if (Bridge.getLock().isHeldByCurrentThread()) {
+                BridgeWindowSession.setImeVisibilityListener(null);
+                List<View> views = getWindowViews();
+                for (View view : views) {
+                    ViewRootImpl viewRootImpl = view.getViewRootImpl();
+                    if (viewRootImpl != null) {
+                        ViewRootImpl_Accessor.detachFromWindow(viewRootImpl);
+                    }
+                }
             }
+        } finally {
+            super.release();
         }
     }
 
