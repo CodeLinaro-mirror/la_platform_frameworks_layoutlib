@@ -45,6 +45,7 @@ import org.junit.runner.Description;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.os.Looper;
 import android.view.Choreographer;
 
 import java.awt.image.BufferedImage;
@@ -156,9 +157,11 @@ public abstract class BridgeClient {
     public TestWatcher sMemoryLeakChecker = new TestWatcher() {
         @Override
         protected void succeeded(Description description) {
-            for (int i = Choreographer.CALLBACK_INPUT; i <= Choreographer.CALLBACK_COMMIT; ++i) {
-                if (Choreographer.getInstance().mCallbackQueues[i].mHead != null) {
-                    fail("Memory leak: leftover frame callbacks are detected in Choreographer");
+            if (Looper.myLooper() != null) {
+                for (int i = Choreographer.CALLBACK_INPUT; i <= Choreographer.CALLBACK_COMMIT; ++i) {
+                    if (Choreographer.getInstance().mCallbackQueues[i].mHead != null) {
+                        fail("Memory leak: leftover frame callbacks are detected in Choreographer");
+                    }
                 }
             }
         }
@@ -509,7 +512,6 @@ public abstract class BridgeClient {
             @Nullable RenderSessionListener listener) {
         // TODO: Set up action bar handler properly to test menu rendering.
         // Create session params.
-        System_Delegate.setBootTimeNanos(TimeUnit.MILLISECONDS.toNanos(871732800000L));
         System_Delegate.setNanosTime(TimeUnit.MILLISECONDS.toNanos(871732800000L));
 
         RenderSession session = bridge.createSession(params);

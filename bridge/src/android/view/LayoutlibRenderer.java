@@ -48,6 +48,9 @@ public class LayoutlibRenderer {
         if (rootView == null) {
             return;
         }
+        // Force draw so CanvasContext::prepareTree does not skip the frame as AlreadyDrawn
+        // when consecutive renders occur within 2ms of vsync or if the clock was reset.
+        mDelegateRenderer.forceDrawNextFrame();
         // Animations require mDrawingTime to be set to animate
         mDelegateRenderer.draw(firstView, rootView.mAttachInfo,
                 new DrawCallbacks() {

@@ -156,6 +156,11 @@ public class Layout extends FrameLayout {
      */
     private FrameLayout mContentRoot;
 
+    @Nullable
+    private View mNavBar;
+    private int mBottomNavBarHeight;
+    private int mRightNavBarWidth;
+
     public Layout(@NonNull Builder builder) {
         super(builder.mContext);
 
@@ -182,6 +187,12 @@ public class Layout extends FrameLayout {
             navBar = createNavBar(getContext(), mBuilder.useGestureNav(), density, isRtl,
                     getParams().isRtlSupported(), mBuilder.mIsEdgeToEdge, simulatedPlatformVersion,
                     false);
+            mNavBar = navBar;
+            if (mBuilder.isNavBarVertical()) {
+                mRightNavBarWidth = navBar.getLayoutParams().width;
+            } else {
+                mBottomNavBarHeight = navBar.getLayoutParams().height;
+            }
         }
 
         if (builder.hasStatusBar()) {
@@ -341,6 +352,20 @@ public class Layout extends FrameLayout {
     @NonNull
     public List<InsetsFrameProvider> getInsetsFrameProviders() {
         return mInsetsFrameProviders;
+    }
+
+    public int getBottomNavBarHeight() {
+        return mBottomNavBarHeight;
+    }
+
+    public int getRightNavBarWidth() {
+        return mRightNavBarWidth;
+    }
+
+    public void setImeVisible(boolean visible) {
+        if (mNavBar instanceof NavigationBar navigationBar) {
+            navigationBar.setImeVisible(visible);
+        }
     }
 
     /**
@@ -562,15 +587,18 @@ public class Layout extends FrameLayout {
 
             boolean windowNoTitle =
                     getBooleanThemeValue(mResources,
-                            mContext.createAppCompatAttrReference(ATTR_WINDOW_NO_TITLE), false);
+                            BridgeContext.createAppCompatAttrReference(ATTR_WINDOW_NO_TITLE),
+                            false);
 
             boolean windowActionBar =
                     getBooleanThemeValue(mResources,
-                            mContext.createAppCompatAttrReference(ATTR_WINDOW_ACTION_BAR), true);
+                            BridgeContext.createAppCompatAttrReference(ATTR_WINDOW_ACTION_BAR),
+                            true);
 
             if (!windowNoTitle && windowActionBar) {
                 mAppCompatActionBarSize =
-                        getDimension(mContext.createAppCompatAttrReference(ATTR_ACTION_BAR_SIZE),
+                        getDimension(
+                                BridgeContext.createAppCompatAttrReference(ATTR_ACTION_BAR_SIZE),
                                 DEFAULT_TITLE_BAR_HEIGHT);
             }
         }
@@ -614,7 +642,7 @@ public class Layout extends FrameLayout {
                             getFrameworkAttrDimension(ATTR_ACTION_BAR_SIZE, DEFAULT_TITLE_BAR_HEIGHT);
                 } else {
                     mTitleBarSize = getDimension(
-                            mContext.createAppCompatAttrReference(ATTR_WINDOW_TITLE_SIZE),
+                            BridgeContext.createAppCompatAttrReference(ATTR_WINDOW_TITLE_SIZE),
                             DEFAULT_TITLE_BAR_HEIGHT);
                 }
             }

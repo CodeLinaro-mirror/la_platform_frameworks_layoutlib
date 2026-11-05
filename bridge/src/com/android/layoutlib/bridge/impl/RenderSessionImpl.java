@@ -46,6 +46,8 @@ import com.android.layoutlib.bridge.android.graphics.NopCanvas;
 import com.android.layoutlib.bridge.android.support.DesignLibUtil;
 import com.android.layoutlib.bridge.android.support.FragmentTabHostUtil;
 import com.android.layoutlib.bridge.android.support.SupportPreferencesUtil;
+import com.android.layoutlib.bridge.bars.SoftKeyboardBar;
+import com.android.layoutlib.bridge.util.InsetUtil;
 import com.android.layoutlib.bridge.util.KeyEventHandling;
 import com.android.tools.idea.validator.LayoutValidator;
 import com.android.tools.idea.validator.ValidatorHierarchy;
@@ -57,14 +59,18 @@ import android.annotation.Nullable;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.drawable.AnimatedVectorDrawable_VectorDrawableAnimatorUI_Delegate;
 import android.preference.Preference_Delegate;
+import android.util.DisplayMetrics;
 import android.util.Pair;
 import android.util.TimeUtils;
 import android.view.AttachInfo_Accessor;
 import android.view.BridgeInflater;
+import android.view.Gravity;
 import android.view.InputDevice;
+import android.view.InsetsState;
 import android.view.KeyEvent;
 import android.view.LayoutlibRenderer;
 import android.view.MotionEvent;
@@ -121,7 +127,7 @@ import static com.android.layoutlib.common.util.ReflectionUtils.isInstanceOf;
  */
 public class RenderSessionImpl extends RenderAction<SessionParams> {
 
-    private static final Canvas NOP_CANVAS = new NopCanvas();
+    private Canvas mNopCanvas;
     private static final String SIMULATED_SDK_TOO_HIGH = String.format(Locale.ENGLISH,
             "The current rendering only supports APIs up to %d. You may encounter crashes if " +
                     "using with higher APIs. To avoid, you can set a lower API for your previews.",
@@ -132,7 +138,10 @@ public class RenderSessionImpl extends RenderAction<SessionParams> {
     private BridgeXmlBlockParser mBlockParser;
     private BridgeInflater mInflater;
     private ViewGroup mViewRoot;
+    private Layout mSysUiLayout;
     private FrameLayout mContentRoot;
+    private SoftKeyboardBar mSoftKeyboardBar;
+    private boolean mImeVisible;
     private int mMeasuredScreenWidth = -1;
     private int mMeasuredScreenHeight = -1;
     /** If >= 0, a frame will be executed */
@@ -201,6 +210,8 @@ public class RenderSessionImpl extends RenderAction<SessionParams> {
             return result;
         }
 
+        BridgeWindowSession.setImeVisibilityListener(this::setImeVisible);
+
         SessionParams params = getParams();
         BridgeContext context = getContext();
 
@@ -216,6 +227,15 @@ public class RenderSessionImpl extends RenderAction<SessionParams> {
         Bitmap.setDefaultDensity(params.getHardwareConfig().getDensity().getDpiValue());
 
         return SUCCESS.createResult();
+    }
+
+    @Override
+    public Result acquire(long timeout) {
+        Result result = super.acquire(timeout);
+        if (result.isSuccess()) {
+            BridgeWindowSession.setImeVisibilityListener(this::setImeVisible);
+        }
+        return result;
     }
 
     /**
@@ -334,6 +354,7 @@ public class RenderSessionImpl extends RenderAction<SessionParams> {
 
             mViewRoot = (ViewGroup) window.getDecorView();
             Layout layout = new Layout(mLayoutBuilder);
+            mSysUiLayout = layout;
             mLayoutBuilder = null;  // Done with the builder.
             mContentRoot = layout.getContentRoot();
             window.setContentView(layout);
@@ -385,6 +406,10 @@ public class RenderSessionImpl extends RenderAction<SessionParams> {
             // set the AttachInfo on the root view.
             mRenderer = AttachInfo_Accessor.setAttachInfo(mViewRoot, layout);
 
+            if (Boolean.TRUE.equals(params.getFlag(RenderParamsFlags.FLAG_KEY_SHOW_IME))) {
+                setImeVisible(true);
+            }
+
             // Invalidate rendering when window is added or removed
             synchronized (mWindowListenerLock) {
                 removeWindowViewsListener();
@@ -399,9 +424,27 @@ public class RenderSessionImpl extends RenderAction<SessionParams> {
             setActiveToolbar(view, context, params);
 
             measureLayout(params);
-            ViewRootImpl_Accessor.updateFrame(mViewRoot.getViewRootImpl(), mMeasuredScreenWidth,
+            ViewRootImpl viewRoot = mViewRoot.getViewRootImpl();
+            ViewRootImpl_Accessor.updateFrame(viewRoot, mMeasuredScreenWidth,
                     mMeasuredScreenHeight);
-            ViewRootImpl_Accessor.performTraversals(mViewRoot.getViewRootImpl());
+            boolean wasImeVisible = mImeVisible;
+            ViewRootImpl_Accessor.performTraversals(viewRoot);
+            if (mImeVisible || wasImeVisible) {
+                int bottomNavHeight = mSysUiLayout != null
+                        ? mSysUiLayout.getBottomNavBarHeight() : 0;
+                int totalImeBottom =
+                        bottomNavHeight + SoftKeyboardBar.getPreferredHeightPx(context);
+                boolean insetsChanged = updateWindowInsets(context, viewRoot, totalImeBottom);
+                if (insetsChanged) {
+                    dispatchWindowInsets(viewRoot, mViewRoot);
+                }
+                if (insetsChanged || wasImeVisible != mImeVisible) {
+                    ViewRootImpl_Accessor.performTraversals(viewRoot);
+                }
+                if (mSoftKeyboardBar != null && mSoftKeyboardBar.getViewRootImpl() != null) {
+                    ViewRootImpl_Accessor.performTraversals(mSoftKeyboardBar.getViewRootImpl());
+                }
+            }
 
             List<ViewGroup> viewRoots =
                     getWindowViews().stream().filter(ViewGroup.class::isInstance).map(ViewGroup.class::cast).toList();
@@ -420,6 +463,81 @@ public class RenderSessionImpl extends RenderAction<SessionParams> {
 
             return ERROR_INFLATION.createResult(t.getMessage(), t);
         }
+    }
+
+    /**
+     * Shows or hides the simulated software keyboard ({@code TYPE_INPUT_METHOD}) window and
+     * updates {@link android.view.WindowInsets.Type#ime()} insets on all active windows.
+     */
+    private void setImeVisible(boolean visible) {
+        if (mViewRoot == null) {
+            return;
+        }
+        if (mImeVisible == visible && (!visible || mSoftKeyboardBar != null)) {
+            return;
+        }
+        mImeVisible = visible;
+        if (mSysUiLayout != null) {
+            mSysUiLayout.setImeVisible(visible);
+        }
+
+        BridgeContext context = getContext();
+        WindowManager wm = context.getSystemService(WindowManager.class);
+        int bottomNavHeight = mSysUiLayout != null ? mSysUiLayout.getBottomNavBarHeight() : 0;
+        int rightNavWidth = mSysUiLayout != null ? mSysUiLayout.getRightNavBarWidth() : 0;
+        int imeHeight = SoftKeyboardBar.getPreferredHeightPx(context);
+
+        if (visible) {
+            if (mSoftKeyboardBar == null && wm != null) {
+                mSoftKeyboardBar = new SoftKeyboardBar(context, this::dispatchAndroidKeyEvent);
+                DisplayMetrics metrics = context.getResources().getDisplayMetrics();
+                WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                        Math.max(0, metrics.widthPixels - rightNavWidth),
+                        imeHeight,
+                        WindowManager.LayoutParams.TYPE_INPUT_METHOD,
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                                | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                                | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+                        PixelFormat.TRANSLUCENT);
+                lp.gravity = Gravity.BOTTOM | Gravity.LEFT;
+                lp.y = bottomNavHeight;
+                lp.setTitle("InputMethod");
+                wm.addView(mSoftKeyboardBar, lp);
+            } else if (mSoftKeyboardBar != null) {
+                mSoftKeyboardBar.setVisibility(View.VISIBLE);
+            }
+        } else if (mSoftKeyboardBar != null && wm != null) {
+            ViewRootImpl root = mSoftKeyboardBar.getViewRootImpl();
+            if (root != null) {
+                ViewRootImpl_Accessor.resetTraversalState(root);
+            }
+            wm.removeViewImmediate(mSoftKeyboardBar);
+            mSoftKeyboardBar = null;
+        }
+
+        int totalImeBottom = visible ? (bottomNavHeight + imeHeight) : 0;
+        for (View view : getWindowViews()) {
+            if (view == mSoftKeyboardBar) {
+                continue;
+            }
+            ViewRootImpl root = view.getViewRootImpl();
+            if (root != null) {
+                updateWindowInsets(context, root, totalImeBottom);
+                dispatchWindowInsets(root, view);
+            }
+        }
+        if (mRenderer != null) {
+            mRenderer.invalidateRoot();
+        }
+    }
+
+    public boolean isImeVisible() {
+        return mImeVisible;
+    }
+
+    @Nullable
+    public SoftKeyboardBar getSoftKeyboardBar() {
+        return mSoftKeyboardBar;
     }
 
     /**
@@ -507,10 +625,7 @@ public class RenderSessionImpl extends RenderAction<SessionParams> {
             if (onlyMeasure) {
                 // delete the canvas and image to reset them on the next full rendering
                 releaseRender();
-                ViewRootImpl_Accessor.updateFrame(mViewRoot.getViewRootImpl(), mMeasuredScreenWidth,
-                        mMeasuredScreenHeight);
-                ViewRootImpl_Accessor.performTraversals(mViewRoot.getViewRootImpl());
-                handleScrolling(getContext(), mViewRoot);
+                updateAndTraverseViews(getWindowViews());
             } else {
                 // When disableBitmapCaching is true, we do not reuse mImage and
                 // we create a new one in every render.
@@ -525,6 +640,7 @@ public class RenderSessionImpl extends RenderAction<SessionParams> {
 
                 List<View> views = getWindowViews();
                 updateAndTraverseViews(views);
+                views = getWindowViews();
                 handleAnimations();
                 drawAndCopyImage(params, views);
             }
@@ -596,16 +712,86 @@ public class RenderSessionImpl extends RenderAction<SessionParams> {
      * Updates bounds of root views, triggers layout passes, and updates scrolling for all views.
      */
     private void updateAndTraverseViews(List<View> views) {
-        for (View view : views) {
-            if (view instanceof ViewGroup) {
-                if (view == mViewRoot) {
-                    ViewRootImpl_Accessor.updateFrame((ViewRootImpl) view.getParent(),
-                            mMeasuredScreenWidth, mMeasuredScreenHeight);
+        BridgeContext context = getContext();
+        int bottomNavHeight = mSysUiLayout != null ? mSysUiLayout.getBottomNavBarHeight() : 0;
+        int rightNavWidth = mSysUiLayout != null ? mSysUiLayout.getRightNavBarWidth() : 0;
+        int imeHeight = SoftKeyboardBar.getPreferredHeightPx(context);
+        if (mSoftKeyboardBar != null
+                && mSoftKeyboardBar.getLayoutParams() instanceof WindowManager.LayoutParams lp) {
+            DisplayMetrics metrics = context.getResources().getDisplayMetrics();
+            int expectedWidth = Math.max(0, metrics.widthPixels - rightNavWidth);
+            if (lp.width != expectedWidth || lp.height != imeHeight || lp.y != bottomNavHeight) {
+                lp.width = expectedWidth;
+                lp.height = imeHeight;
+                lp.y = bottomNavHeight;
+                WindowManager wm = context.getSystemService(WindowManager.class);
+                if (wm != null) {
+                    wm.updateViewLayout(mSoftKeyboardBar, lp);
                 }
-                ViewRootImpl_Accessor.performTraversals((ViewRootImpl) view.getParent());
-                handleScrolling(getContext(), view);
             }
         }
+        int totalImeBottom = bottomNavHeight + imeHeight;
+        for (View view : views) {
+            traverseWindowView(context, view, totalImeBottom);
+        }
+        for (View view : getWindowViews()) {
+            if (!views.contains(view)) {
+                traverseWindowView(context, view, totalImeBottom);
+            }
+        }
+    }
+
+    private void traverseWindowView(BridgeContext context, View view, int totalImeBottom) {
+        if (!(view instanceof ViewGroup) || !(view.getParent() instanceof ViewRootImpl root)) {
+            return;
+        }
+        if (view == mViewRoot) {
+            ViewRootImpl_Accessor.updateFrame(root,
+                    mMeasuredScreenWidth, mMeasuredScreenHeight);
+        }
+        if (mImeVisible && !(view instanceof SoftKeyboardBar)) {
+            if (updateWindowInsets(context, root, totalImeBottom)) {
+                dispatchWindowInsets(root, view);
+            }
+        }
+        boolean wasImeVisible = mImeVisible;
+        ViewRootImpl_Accessor.performTraversals(root);
+        // Windows call BridgeWindowSession.relayout during their first performTraversals or when
+        // resized, which resets their InsetsController state and frame. Re-apply SysUI and IME
+        // insets when IME is visible (or when IME visibility changed during performTraversals) so
+        // getRootWindowInsets() and layout reflect the active state.
+        if ((mImeVisible || wasImeVisible) && !(view instanceof SoftKeyboardBar)) {
+            boolean insetsChanged = updateWindowInsets(context, root, totalImeBottom);
+            if (insetsChanged) {
+                dispatchWindowInsets(root, view);
+            }
+            if (insetsChanged || wasImeVisible != mImeVisible) {
+                ViewRootImpl_Accessor.performTraversals(root);
+            }
+        }
+        handleScrolling(context, view);
+    }
+
+    private void dispatchWindowInsets(ViewRootImpl root, View view) {
+        // For the primary window, Layout acts as the root for fitting system windows (see
+        // Layout#requestFitSystemWindows) so PhoneWindow's DecorView does not add duplicate
+        // system bar color views or margins on top of Layout's StatusBar and NavigationBar.
+        View target = (view == mViewRoot && mSysUiLayout != null) ? mSysUiLayout : view;
+        ViewRootImpl_Accessor.dispatchApplyInsets(root, target);
+    }
+
+    private boolean updateWindowInsets(BridgeContext context, ViewRootImpl root,
+            int totalImeBottom) {
+        InsetsState state = root.getInsetsController().getState();
+        InsetsState previousState = new InsetsState(state, true);
+        if (mSysUiLayout != null) {
+            context.createDisplayFrames(state);
+            InsetUtil.setupSysUiInsets(context, root.getInsetsController(),
+                    mSysUiLayout.getInsetsFrameProviders());
+        }
+        boolean imeChanged = InsetUtil.updateImeInsets(
+                context, root.getInsetsController(), mImeVisible, totalImeBottom);
+        return imeChanged || !state.equals(previousState);
     }
 
     /**
@@ -615,7 +801,7 @@ public class RenderSessionImpl extends RenderAction<SessionParams> {
         if (mElapsedFrameTimeNanos >= 0) {
             if (!mFirstFrameExecuted) {
                 // We need to run an initial draw call to initialize the animations
-                mViewRoot.draw(NOP_CANVAS);
+                mViewRoot.draw(getNopCanvas());
 
                 // The first frame will initialize the animations
                 mFirstFrameExecuted = true;
@@ -624,6 +810,13 @@ public class RenderSessionImpl extends RenderAction<SessionParams> {
             AnimatedVectorDrawable_VectorDrawableAnimatorUI_Delegate.sFrameTime =
                     mElapsedFrameTimeNanos / 1000000;
         }
+    }
+
+    private Canvas getNopCanvas() {
+        if (mNopCanvas == null) {
+            mNopCanvas = new NopCanvas();
+        }
+        return mNopCanvas;
     }
 
     /**
@@ -699,8 +892,12 @@ public class RenderSessionImpl extends RenderAction<SessionParams> {
      */
     @NonNull
     private List<View> getWindowViews() {
+        BridgeContext context = getContext();
+        if (context == null) {
+            return List.of();
+        }
         return WindowManagerGlobal.getInstance().getWindowViews().stream()
-                .filter(v -> BridgeContext.getBaseContext(v.getContext()) == getContext())
+                .filter(v -> BridgeContext.getBaseContext(v.getContext()) == context)
                 .sorted((v1, v2) -> {
                     WindowManager.LayoutParams p1 =
                             (WindowManager.LayoutParams) v1.getLayoutParams();
@@ -1303,6 +1500,20 @@ public class RenderSessionImpl extends RenderAction<SessionParams> {
     }
 
     public void dispatchKeyEvent(java.awt.event.KeyEvent event, long currentTimeNanos) {
+        if (event.getID() == java.awt.event.KeyEvent.KEY_PRESSED) {
+            mLastActionDownTimeNanos = currentTimeNanos;
+        }
+        // Ignore events not started with KeyEvent.ACTION_DOWN
+        if (mLastActionDownTimeNanos == -1) {
+            return;
+        }
+
+        KeyEvent androidEvent = KeyEventHandling.javaToAndroidKeyEvent(event,
+                mLastActionDownTimeNanos, currentTimeNanos);
+        dispatchAndroidKeyEvent(androidEvent);
+    }
+
+    private void dispatchAndroidKeyEvent(@NonNull KeyEvent androidEvent) {
         List<View> views = getWindowViews();
         ViewGroup root = null;
 
@@ -1331,16 +1542,6 @@ public class RenderSessionImpl extends RenderAction<SessionParams> {
             AttachInfo_Accessor.setHasWindowFocus(view, view == root);
         }
 
-        if (event.getID() == java.awt.event.KeyEvent.KEY_PRESSED) {
-            mLastActionDownTimeNanos = currentTimeNanos;
-        }
-        // Ignore events not started with KeyEvent.ACTION_DOWN
-        if (mLastActionDownTimeNanos == -1) {
-            return;
-        }
-
-        KeyEvent androidEvent = KeyEventHandling.javaToAndroidKeyEvent(event,
-                mLastActionDownTimeNanos, currentTimeNanos);
         boolean success = root.dispatchKeyEvent(androidEvent);
         if (!success && root != mViewRoot) {
             // If the event was not consumed by a Window, pass it down to the root layout
@@ -1350,13 +1551,19 @@ public class RenderSessionImpl extends RenderAction<SessionParams> {
 
     @Override
     public void release() {
-        super.release();
-        List<View> views = getWindowViews();
-        for (View view : views) {
-            ViewRootImpl viewRootImpl = view.getViewRootImpl();
-            if (viewRootImpl != null) {
-                ViewRootImpl_Accessor.detachFromWindow(viewRootImpl);
+        try {
+            if (Bridge.getLock().isHeldByCurrentThread()) {
+                BridgeWindowSession.setImeVisibilityListener(null);
+                List<View> views = getWindowViews();
+                for (View view : views) {
+                    ViewRootImpl viewRootImpl = view.getViewRootImpl();
+                    if (viewRootImpl != null) {
+                        ViewRootImpl_Accessor.detachFromWindow(viewRootImpl);
+                    }
+                }
             }
+        } finally {
+            super.release();
         }
     }
 
@@ -1383,6 +1590,7 @@ public class RenderSessionImpl extends RenderAction<SessionParams> {
     @Override
     public void dispose() {
         try {
+            BridgeWindowSession.setImeVisibilityListener(null);
             releaseRender();
             removeWindowViewsListener();
             if (mRenderer != null) {
@@ -1412,8 +1620,12 @@ public class RenderSessionImpl extends RenderAction<SessionParams> {
             AnimatedVectorDrawable_VectorDrawableAnimatorUI_Delegate.sFrameTime = 0;
             mValidatorHierarchy = null;
             mViewRoot = null;
+            mSysUiLayout = null;
             mContentRoot = null;
+            mSoftKeyboardBar = null;
+            mImeVisible = false;
             mBlockParser = null;
+            mNopCanvas = null;
         } catch (Throwable t) {
             getContext().error("Error while disposing a RenderSession", t);
         }

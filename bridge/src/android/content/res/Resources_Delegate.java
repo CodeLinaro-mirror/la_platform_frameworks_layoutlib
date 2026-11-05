@@ -308,8 +308,7 @@ public class Resources_Delegate {
         if (resValue instanceof ArrayResourceValue arrayValue) {
             return resolveValues(resources, arrayValue);
         }
-        RenderResources renderResources = getContext(resources).getRenderResources();
-        return new CharSequence[] { renderResources.resolveResValue(resValue).getValue() };
+        return new CharSequence[] { resolveTextReference(resources, resValue) };
     }
 
     @LayoutlibDelegate
@@ -320,7 +319,12 @@ public class Resources_Delegate {
             return new String[0];
         }
         if (resValue instanceof ArrayResourceValue arv) {
-            return resolveValues(resources, arv);
+            String[] result = new String[arv.getElementCount()];
+            for (int i = 0; i < arv.getElementCount(); i++) {
+                result[i] = resolveReference(resources, arv.getElement(i),
+                        arv.getNamespace(), arv.getNamespaceResolver());
+            }
+            return result;
         }
         return new String[] { resolveReference(resources, resValue) };
     }
@@ -330,12 +334,12 @@ public class Resources_Delegate {
      * may contain nulls.
      */
     @NonNull
-    static String[] resolveValues(@NonNull Resources resources,
+    static CharSequence[] resolveValues(@NonNull Resources resources,
             @NonNull ArrayResourceValue resValue) {
-        String[] result = new String[resValue.getElementCount()];
+        CharSequence[] result = new CharSequence[resValue.getElementCount()];
         for (int i = 0; i < resValue.getElementCount(); i++) {
             String value = resValue.getElement(i);
-            result[i] = resolveReference(resources, value,
+            result[i] = resolveTextReference(resources, value,
                     resValue.getNamespace(), resValue.getNamespaceResolver());
         }
         return result;
@@ -445,22 +449,40 @@ public class Resources_Delegate {
     }
 
     @Nullable
-    private static String resolveReference(@NonNull Resources resources, @Nullable String value,
-            @NonNull ResourceNamespace contextNamespace,
+    private static CharSequence resolveTextReference(@NonNull Resources resources,
+            @Nullable String value, @NonNull ResourceNamespace contextNamespace,
             @NonNull ResourceNamespace.Resolver resolver) {
         if (value != null) {
             ResourceValue resValue = new UnresolvedResourceValue(value, contextNamespace, resolver);
-            return resolveReference(resources, resValue);
+            return resolveTextReference(resources, resValue);
         }
         return null;
     }
 
     @Nullable
-    private static String resolveReference(@NonNull Resources resources,
+    private static CharSequence resolveTextReference(@NonNull Resources resources,
             @NonNull ResourceValue value) {
         RenderResources renderResources = getContext(resources).getRenderResources();
         ResourceValue resolvedValue = renderResources.resolveResValue(value);
-        return resolvedValue == null ? null : resolvedValue.getValue();
+        if (resolvedValue == null) {
+            return null;
+        }
+        return ResourceHelper.getText(resolvedValue);
+    }
+
+    @Nullable
+    private static String resolveReference(@NonNull Resources resources, @Nullable String value,
+            @NonNull ResourceNamespace contextNamespace,
+            @NonNull ResourceNamespace.Resolver resolver) {
+        CharSequence text = resolveTextReference(resources, value, contextNamespace, resolver);
+        return text == null ? null : text.toString();
+    }
+
+    @Nullable
+    private static String resolveReference(@NonNull Resources resources,
+            @NonNull ResourceValue value) {
+        CharSequence text = resolveTextReference(resources, value);
+        return text == null ? null : text.toString();
     }
 
     @LayoutlibDelegate
@@ -696,6 +718,33 @@ public class Resources_Delegate {
     }
 
     @LayoutlibDelegate
+    static float getFraction(Resources resources, int id, int base, int pbase)
+            throws NotFoundException {
+        Pair<String, ResourceValue> value = getResourceValue(resources, id);
+
+        if (value != null) {
+            ResourceValue resValue = value.second;
+
+            assert resValue != null;
+            String v = resValue.getValue();
+            if (v != null) {
+                TypedValue tmpValue = new TypedValue();
+                if (ResourceHelper.parseFloatAttribute(
+                        value.first, v, tmpValue, false /*requireUnit*/) &&
+                        tmpValue.type == TypedValue.TYPE_FRACTION) {
+                    return TypedValue.complexToFraction(tmpValue.data, base, pbase);
+                }
+            }
+        }
+
+        // id was not found or not resolved. Throw a NotFoundException.
+        throwException(resources, id);
+
+        // this is not used since the method above always throws
+        return 0;
+    }
+
+    @LayoutlibDelegate
     static boolean getBoolean(Resources resources, int id) throws NotFoundException {
         Pair<String, ResourceValue> value = getResourceValue(resources, id);
 
@@ -760,14 +809,11 @@ public class Resources_Delegate {
     }
 
     private static String getPackageName(ResourceReference resourceInfo, Resources resources) {
-        String packageName = resourceInfo.getNamespace().getPackageName();
-        if (packageName == null) {
-            packageName = getLayoutlibCallback(resources).getResourcePackage();
-            if (packageName == null) {
-                packageName = APP_PREFIX;
-            }
+        if (resourceInfo.getNamespace() == ResourceNamespace.ANDROID) {
+            return ResourceNamespace.ANDROID.getPackageName();
         }
-        return packageName;
+        String packageName = getLayoutlibCallback(resources).getResourcePackage();
+        return packageName != null ? packageName : APP_PREFIX;
     }
 
     @LayoutlibDelegate
@@ -816,7 +862,8 @@ public class Resources_Delegate {
                 return strValue;
             }
             else {
-                return value.second.getValue();
+                CharSequence text = ResourceHelper.getText(value.second);
+                return text == null ? null : text.toString();
             }
         }
 
@@ -892,7 +939,7 @@ public class Resources_Delegate {
 
                 // else it's a string
                 outValue.type = TypedValue.TYPE_STRING;
-                outValue.string = v;
+                outValue.string = ResourceHelper.getText(resVal);
                 return resVal;
             }
         }

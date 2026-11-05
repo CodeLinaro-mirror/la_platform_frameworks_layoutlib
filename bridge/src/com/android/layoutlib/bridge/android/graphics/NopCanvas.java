@@ -19,7 +19,10 @@ package com.android.layoutlib.bridge.android.graphics;
 import android.graphics.Bitmap;
 import android.graphics.BlendMode;
 import android.graphics.Canvas;
+import android.graphics.DrawFilter;
 import android.graphics.Matrix;
+import android.graphics.Matrix44;
+import android.graphics.Mesh;
 import android.graphics.NinePatch;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -27,7 +30,9 @@ import android.graphics.Picture;
 import android.graphics.PorterDuff.Mode;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.Region;
 import android.graphics.RenderNode;
+import android.graphics.Shader;
 import android.graphics.fonts.Font;
 import android.graphics.text.MeasuredText;
 
@@ -36,14 +41,188 @@ import android.graphics.text.MeasuredText;
  */
 public class NopCanvas extends Canvas {
 
+    private final boolean mInitialized;
+
     public NopCanvas() {
         super();
+        mInitialized = true;
     }
 
     @Override
     public boolean isHardwareAccelerated() {
-        // We return true the first time so there are no allocations for the software renderer in
-        // the constructor
+        // Return true during construction so Canvas.<init>() skips nInitRaster and Cleaner
+        // registration. After construction, return false so views don't attempt to cast
+        // this canvas to RecordingCanvas (e.g. in View#drawBackground).
+        return !mInitialized;
+    }
+
+    @Override
+    public boolean isOpaque() {
+        return false;
+    }
+
+    @Override
+    public boolean isHighContrastTextEnabled() {
+        return false;
+    }
+
+    @Override
+    public int saveUnclippedLayer(int left, int top, int right, int bottom) {
+        return 0;
+    }
+
+    @Override
+    public void restoreUnclippedLayer(int saveCount, Paint paint) {
+    }
+
+    @Override
+    public int getWidth() {
+        return 0;
+    }
+
+    @Override
+    public int getHeight() {
+        return 0;
+    }
+
+    @Override
+    public void setBitmap(Bitmap bitmap) {
+    }
+
+    @Override
+    public void translate(float dx, float dy) {
+    }
+
+    @Override
+    public void scale(float sx, float sy) {
+    }
+
+    @Override
+    public void rotate(float degrees) {
+    }
+
+    @Override
+    public void skew(float sx, float sy) {
+    }
+
+    @Override
+    public void concat(Matrix matrix) {
+    }
+
+    @Override
+    public void concat(Matrix44 m) {
+    }
+
+    @Override
+    public void setMatrix(Matrix matrix) {
+    }
+
+    @Override
+    public void getMatrix(Matrix ctm) {
+    }
+
+    @Override
+    public boolean clipRect(RectF rect, Region.Op op) {
+        return true;
+    }
+
+    @Override
+    public boolean clipRect(Rect rect, Region.Op op) {
+        return true;
+    }
+
+    @Override
+    public boolean clipRectUnion(Rect rect) {
+        return true;
+    }
+
+    @Override
+    public boolean clipRect(RectF rect) {
+        return true;
+    }
+
+    @Override
+    public boolean clipOutRect(RectF rect) {
+        return true;
+    }
+
+    @Override
+    public boolean clipRect(Rect rect) {
+        return true;
+    }
+
+    @Override
+    public boolean clipOutRect(Rect rect) {
+        return true;
+    }
+
+    @Override
+    public boolean clipRect(float left, float top, float right, float bottom, Region.Op op) {
+        return true;
+    }
+
+    @Override
+    public boolean clipRect(float left, float top, float right, float bottom) {
+        return true;
+    }
+
+    @Override
+    public boolean clipOutRect(float left, float top, float right, float bottom) {
+        return true;
+    }
+
+    @Override
+    public boolean clipRect(int left, int top, int right, int bottom) {
+        return true;
+    }
+
+    @Override
+    public boolean clipOutRect(int left, int top, int right, int bottom) {
+        return true;
+    }
+
+    @Override
+    public boolean clipPath(Path path, Region.Op op) {
+        return true;
+    }
+
+    @Override
+    public boolean clipPath(Path path) {
+        return true;
+    }
+
+    @Override
+    public boolean clipOutPath(Path path) {
+        return true;
+    }
+
+    @Override
+    public void clipShader(Shader shader) {
+    }
+
+    @Override
+    public void clipOutShader(Shader shader) {
+    }
+
+    @Override
+    public void setDrawFilter(DrawFilter filter) {
+    }
+
+    @Override
+    public boolean quickReject(RectF rect) {
+        return false;
+    }
+
+    @Override
+    public boolean quickReject(Path path) {
+        return false;
+    }
+
+    @Override
+    public boolean getClipBounds(Rect bounds) {
+        if (bounds != null) {
+            bounds.setEmpty();
+        }
         return false;
     }
 
@@ -204,6 +383,10 @@ public class NopCanvas extends Canvas {
     }
 
     @Override
+    public void drawRegion(Region region, Paint paint) {
+    }
+
+    @Override
     protected void throwIfCannotDraw(Bitmap bitmap) {
     }
 
@@ -244,6 +427,10 @@ public class NopCanvas extends Canvas {
     @Override
     public void drawBitmapMesh(Bitmap bitmap, int meshWidth, int meshHeight, float[] verts,
             int vertOffset, int[] colors, int colorOffset, Paint paint) {
+    }
+
+    @Override
+    public void drawMesh(Mesh mesh, BlendMode blendMode, Paint paint) {
     }
 
     @Override
@@ -346,5 +533,10 @@ public class NopCanvas extends Canvas {
 
     @Override
     public void drawRenderNode(RenderNode renderNode) {
+    }
+
+    @Override
+    public void punchHole(float left, float top, float right, float bottom, float rx, float ry,
+            float alpha) {
     }
 }

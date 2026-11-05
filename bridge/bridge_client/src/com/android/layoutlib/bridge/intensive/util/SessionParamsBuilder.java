@@ -39,8 +39,6 @@ import android.annotation.NonNull;
 import java.util.HashMap;
 import java.util.Map;
 
-import com.google.common.collect.Table;
-
 /**
  * Builder to help setting up {@link SessionParams} objects.
  */
@@ -202,8 +200,9 @@ public class SessionParamsBuilder {
         Map<ResourceType, ResourceValueMap> frameworkConfigResources =
                 ResourceRepositoryUtil.getConfiguredResources(mFrameworkResources, config).row(
                         ResourceNamespace.ANDROID);
-        Table<ResourceNamespace, ResourceType, ResourceValueMap> projectConfigResources =
-                ResourceRepositoryUtil.getConfiguredResources(mProjectResources, config);
+        Map<ResourceType, ResourceValueMap> projectConfigResources =
+                ResourceRepositoryUtil.getConfiguredResources(mProjectResources, config).row(
+                        ResourceNamespace.RES_AUTO);
         if (mFrameworkOverlayResources != null) {
             mFrameworkOverlayResources.keySet().forEach(
                     type -> mFrameworkOverlayResources.get(type).values().forEach(
@@ -213,9 +212,7 @@ public class SessionParamsBuilder {
         Map<ResourceNamespace, Map<ResourceType, ResourceValueMap>> allResourcesMap =
                 new HashMap<>();
         allResourcesMap.put(ResourceNamespace.ANDROID, frameworkConfigResources);
-        for (ResourceNamespace namespace : projectConfigResources.rowKeySet()) {
-            allResourcesMap.put(namespace, projectConfigResources.row(namespace));
-        }
+        allResourcesMap.put(ResourceNamespace.RES_AUTO, projectConfigResources);
         ResourceResolver resourceResolver = ResourceResolver.create(
                 allResourcesMap,
                 new ResourceReference(

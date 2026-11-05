@@ -64,14 +64,14 @@ public class AppCompatActionBar extends BridgeActionBar {
      */
     public AppCompatActionBar(@NonNull BridgeContext context, @NonNull SessionParams params) {
         super(context, params);
-        ResourceReference resource = context.createAppCompatResourceReference(
+        ResourceReference resource = BridgeContext.createAppCompatResourceReference(
                 ResourceType.ID, "action_bar_activity_content");
         int contentRootId = context.getResourceId(resource, 0);
         View contentView = getDecorContent().findViewById(contentRootId);
 
         // We need to change the id of the content view, but before it needs to have
         // been assigned inside the action bar, which happens when calling setWindowCallback.
-        ResourceReference parentResource = context.createAppCompatResourceReference(
+        ResourceReference parentResource = BridgeContext.createAppCompatResourceReference(
                 ResourceType.ID, "decor_content_parent");
         int parentId = context.getResourceId(parentResource, 0);
         View parentView = getDecorContent().findViewById(parentId);
@@ -127,7 +127,8 @@ public class AppCompatActionBar extends BridgeActionBar {
     protected ResourceValue getLayoutResource(BridgeContext context) {
         // We always assume that the app has requested the action bar.
         return context.getRenderResources().getResolvedResource(
-                context.createAppCompatResourceReference(ResourceType.LAYOUT,"abc_screen_toolbar"));
+                BridgeContext.createAppCompatResourceReference(
+                        ResourceType.LAYOUT, "abc_screen_toolbar"));
     }
 
     @Override
@@ -138,7 +139,8 @@ public class AppCompatActionBar extends BridgeActionBar {
         Context themedContext = context;
         RenderResources resources = context.getRenderResources();
         ResourceValue actionBarTheme =
-                resources.findItemInTheme(context.createAppCompatAttrReference("actionBarTheme"));
+                resources.findItemInTheme(
+                        BridgeContext.createAppCompatAttrReference("actionBarTheme"));
         if (actionBarTheme != null) {
             // resolve it, if needed.
             actionBarTheme = resources.resolveResValue(actionBarTheme);

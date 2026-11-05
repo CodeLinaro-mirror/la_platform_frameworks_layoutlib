@@ -3,19 +3,23 @@ package com.android.layoutlib.bridge;
 import com.android.layoutlib.bridge.util.ChoreographerCallbacks;
 import com.android.layoutlib.bridge.util.HandlerMessageQueue;
 import com.android.tools.layoutlib.annotations.NotNull;
+import com.android.tools.layoutlib.annotations.VisibleForTesting;
 
-import android.view.Choreographer_Delegate;
-
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
 public class SessionInteractiveData {
+    @VisibleForTesting
+    public static final long INITIAL_TIME_OFFSET_NANOS = TimeUnit.SECONDS.toNanos(1);
+    @VisibleForTesting
+    public static final AtomicLong sLastSessionTime =
+            new AtomicLong(INITIAL_TIME_OFFSET_NANOS);
+
     private final HandlerMessageQueue mHandlerMessageQueue = new HandlerMessageQueue();
     private final ChoreographerCallbacks mChoreographerCallbacks = new ChoreographerCallbacks();
-    // Current system time
-    private final AtomicLong mNanosTime = new AtomicLong(System.nanoTime());
-    private final AtomicLong mPreviousNanosTime = new AtomicLong(System.nanoTime());
-    // Time that the system booted up in nanos
-    private final AtomicLong mBootNanosTime = new AtomicLong(System.nanoTime());
+    private final long mTimeOffset = sLastSessionTime.get();
+    // Current system time in nanos
+    private final AtomicLong mNanosTime = new AtomicLong(0);
 
     @NotNull
     public HandlerMessageQueue getHandlerMessageQueue() {
@@ -26,21 +30,12 @@ public class SessionInteractiveData {
     public ChoreographerCallbacks getChoreographerCallbacks() { return mChoreographerCallbacks; }
 
     public void setNanosTime(long nanos) {
-        mPreviousNanosTime.set(mNanosTime.get());
         mNanosTime.set(nanos);
+        sLastSessionTime.accumulateAndGet(nanos + mTimeOffset, Math::max);
     }
 
     public long getNanosTime() {
-        return mNanosTime.get() - mPreviousNanosTime.get()
-                + Choreographer_Delegate.sChoreographerTime;
-    }
-
-    public void setBootNanosTime(long nanos) {
-        mBootNanosTime.set(nanos);
-    }
-
-    public long getBootNanosTime() {
-        return mBootNanosTime.get();
+        return mNanosTime.get() + mTimeOffset;
     }
 
     public void dispose() {

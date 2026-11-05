@@ -44,6 +44,9 @@ import android.os.LocaleList;
 import android.os.SystemProperties;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
+import android.view.Choreographer;
+import android.view.Choreographer_Accessor;
+import android.view.animation.AnimationUtils_Accessor;
 import android.view.IWindowManager;
 import android.view.IWindowManagerImpl;
 import android.view.ViewConfiguration_Accessor;
@@ -51,8 +54,11 @@ import android.view.WindowManagerGlobal_Delegate;
 import android.view.accessibility.AccessibilityInteractionClient_Accessor;
 import android.view.inputmethod.InputMethodManager_Accessor;
 
+import java.lang.ref.WeakReference;
 import java.util.Collections;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.TimeUnit;
@@ -93,14 +99,22 @@ public abstract class RenderAction<T extends RenderParams> {
                     "androidx.compose.ui.tooling.preview.ComposeViewAdapter");
 
     /**
+     * Reusable {@link StackWalker} retaining class references to inspect caller
+     * {@link ClassLoader}s when resolving the active {@link BridgeContext} from coroutine threads.
+     */
+    private static final StackWalker STACK_WALKER =
+            StackWalker.getInstance(StackWalker.Option.RETAIN_CLASS_REFERENCE);
+
+    /**
      * The current context being rendered. This is set through {@link #acquire(long)} and
      * {@link #init(long)}, and unset in {@link #release()}.
      */
     @VisibleForTesting
-    static BridgeContext sCurrentContext = null;
+    static volatile BridgeContext sCurrentContext = null;
 
     private final T mParams;
     private final Looper mLooper;
+    private final Choreographer mChoreographer;
 
     protected boolean mConfigurationUpdated;
 
@@ -109,6 +123,13 @@ public abstract class RenderAction<T extends RenderParams> {
     private static final Object sContextLock = new Object();
     private static final Set<BridgeContext> sContexts =
             Collections.newSetFromMap(new WeakHashMap<>());
+    /**
+     * Cache mapping each active {@link BridgeContext} to its resolved Compose {@link ClassLoader}
+     * (guarded by {@link #sContextLock}). Uses weak references to avoid retaining module
+     * {@link ClassLoader}s.
+     */
+    private static final Map<BridgeContext, WeakReference<ClassLoader>> sComposeClassLoaders =
+            new WeakHashMap<>();
 
     /**
      * Creates a renderAction.
@@ -130,11 +151,18 @@ public abstract class RenderAction<T extends RenderParams> {
                 }
             }
         }
+        AnimationUtils_Accessor.cleanupThread();
+        Choreographer_Accessor.cleanupThread();
         mLooper = Looper.myLooper();
+        mChoreographer = Choreographer.getInstance();
     }
 
     public Looper getLooper() {
         return mLooper;
+    }
+
+    public Choreographer getChoreographer() {
+        return mChoreographer;
     }
 
     /**
@@ -363,10 +391,62 @@ public abstract class RenderAction<T extends RenderParams> {
             Bitmap.sAllBitmaps.clear();
             Bridge.clearBitmapCaches(mParams.getProjectKey());
         }
+
+        sCurrentContext = null;
     }
 
     public static BridgeContext getCurrentContext() {
         return sCurrentContext;
+    }
+
+    /**
+     * Returns the current {@link BridgeContext} if a session is acquired, or resolves the owning
+     * session context via the calling module {@link ClassLoader} when invoked from a Kotlin
+     * coroutine worker thread.
+     */
+    @Nullable
+    public static BridgeContext getCurrentOrCallingContext() {
+        BridgeContext context = sCurrentContext;
+        if (context != null) {
+            return context;
+        }
+        // When no session is actively acquired (sCurrentContext is null), only background Kotlin
+        // coroutine threads (such as kotlinx.coroutines.DefaultExecutor or Dispatchers.Default
+        // workers) can resume a session's coroutine and post callbacks. Ignore all other threads
+        // so unrelated IDE or render-thread calls after release() do not resolve a released
+        // session's context or pay stack-walking overhead.
+        String threadName = Thread.currentThread().getName();
+        if (!threadName.startsWith("kotlinx.coroutines.")
+                && !threadName.startsWith("DefaultDispatcher-worker-")) {
+            return null;
+        }
+        return findCallingContext();
+    }
+
+    /**
+     * Scans non-Layoutlib {@link ClassLoader}s on the call stack and returns the first active
+     * {@link BridgeContext} matching a caller's {@link ClassLoader}.
+     */
+    @Nullable
+    private static BridgeContext findCallingContext() {
+        synchronized (sContextLock) {
+            if (sContexts.isEmpty()) {
+                return null;
+            }
+        }
+        final ClassLoader current = RenderAction.class.getClassLoader();
+        try {
+            return STACK_WALKER.walk(stackFrameStream -> stackFrameStream
+                    .map(sf -> sf.getDeclaringClass().getClassLoader())
+                    .filter(cl -> cl != null && cl != current)
+                    .distinct()
+                    .map(RenderAction::findContextFor)
+                    .filter(Objects::nonNull)
+                    .findFirst()
+                    .orElse(null));
+        } catch (Throwable ex) {
+            return null;
+        }
     }
 
     protected T getParams() {
@@ -499,11 +579,25 @@ public abstract class RenderAction<T extends RenderParams> {
         return config;
     }
 
+    /**
+     * Resolves and caches the Compose {@link ClassLoader} for the given {@link BridgeContext}. Must
+     * be called while holding {@link #sContextLock}.
+     */
     @Nullable
     private static ClassLoader findComposeClassLoader(@NotNull BridgeContext context) {
-        for (String composeClassName: COMPOSE_CLASS_FQNS) {
+        WeakReference<ClassLoader> cachedRef = sComposeClassLoaders.get(context);
+        ClassLoader cached = cachedRef != null ? cachedRef.get() : null;
+        if (cached != null) {
+            return cached;
+        }
+        for (String composeClassName : COMPOSE_CLASS_FQNS) {
             try {
-                return context.getLayoutlibCallback().findClass(composeClassName).getClassLoader();
+                ClassLoader cl =
+                        context.getLayoutlibCallback().findClass(composeClassName).getClassLoader();
+                if (cl != null) {
+                    sComposeClassLoaders.put(context, new WeakReference<>(cl));
+                    return cl;
+                }
             } catch (Throwable ignore) {}
         }
 
@@ -514,14 +608,8 @@ public abstract class RenderAction<T extends RenderParams> {
     public static BridgeContext findContextFor(@NotNull ClassLoader classLoader) {
         synchronized (sContextLock) {
             for (BridgeContext c : RenderAction.sContexts) {
-                if (c == null) {
-                    continue;
-                }
-                try {
-                    if (findComposeClassLoader(c) == classLoader) {
-                        return c;
-                    }
-                } catch (Throwable ignore) {
+                if (c != null && findComposeClassLoader(c) == classLoader) {
+                    return c;
                 }
             }
             return null;
@@ -531,6 +619,7 @@ public abstract class RenderAction<T extends RenderParams> {
     protected void dispose() {
         synchronized (sContextLock) {
             sContexts.remove(mContext);
+            sComposeClassLoaders.remove(mContext);
         }
 
         if (mContext != null) {
@@ -550,5 +639,7 @@ public abstract class RenderAction<T extends RenderParams> {
         if (sCurrentContext == mContext) {
             sCurrentContext = null;
         }
+
+        Choreographer_Accessor.dispose(mChoreographer);
     }
 }

@@ -41,17 +41,11 @@ import java.util.function.Function;
  */
 public class BridgeXmlPullAttributes extends XmlPullAttributes implements ResolvingAttributeSet {
 
-    interface EnumValueSupplier {
-        @Nullable
-        Map<String, Integer> getEnumValues(
-                @NonNull ResourceNamespace namespace, @NonNull String attrName);
-    }
-
     private final BridgeContext mContext;
     private final ResourceNamespace mXmlFileResourceNamespace;
     private final ResourceNamespace.Resolver mResourceNamespaceResolver;
     private final Function<String, Map<String, Integer>> mFrameworkEnumValueSupplier;
-    private final EnumValueSupplier mProjectEnumValueSupplier;
+    private final Function<String, Map<String, Integer>> mProjectEnumValueSupplier;
 
     // VisibleForTesting
     BridgeXmlPullAttributes(
@@ -59,25 +53,23 @@ public class BridgeXmlPullAttributes extends XmlPullAttributes implements Resolv
             @NonNull BridgeContext context,
             @NonNull ResourceNamespace xmlFileResourceNamespace,
             @NonNull Function<String, Map<String, Integer>> frameworkEnumValueSupplier,
-            @NonNull EnumValueSupplier projectEnumValueSupplier) {
+            @NonNull Function<String, Map<String, Integer>> projectEnumValueSupplier) {
         super(parser);
         mContext = context;
         mFrameworkEnumValueSupplier = frameworkEnumValueSupplier;
         mProjectEnumValueSupplier = projectEnumValueSupplier;
         mXmlFileResourceNamespace = xmlFileResourceNamespace;
-        mResourceNamespaceResolver =
-                new XmlPullParserResolver(
-                        mParser, context.getLayoutlibCallback().getImplicitNamespaces());
+        mResourceNamespaceResolver = new XmlPullParserResolver(mParser);
     }
 
     public BridgeXmlPullAttributes(
             @NonNull XmlPullParser parser,
             @NonNull BridgeContext context,
             @NonNull ResourceNamespace xmlFileResourceNamespace) {
-        this(parser, context, xmlFileResourceNamespace, Bridge::getEnumValues, (ns, attrName) -> {
+        this(parser, context, xmlFileResourceNamespace, Bridge::getEnumValues, attrName -> {
             ResourceValue attr =
                     context.getRenderResources().getUnresolvedResource(
-                            ResourceReference.attr(ns, attrName));
+                            ResourceReference.attr(ResourceNamespace.RES_AUTO, attrName));
             return attr instanceof AttrResourceValue
                     ? ((AttrResourceValue) attr).getAttributeValues()
                     : null;
@@ -104,11 +96,9 @@ public class BridgeXmlPullAttributes extends XmlPullAttributes implements Resolv
             return Bridge.getResourceId(ResourceType.ATTR, name);
         }
 
-        // TODO(b/156609434): cache the namespace objects.
-        ResourceNamespace namespace = ResourceNamespace.fromNamespaceUri(ns);
-        if (namespace != null) {
+        if (BridgeConstants.NS_APP_RES_AUTO.equals(ns)) {
             return mContext.getLayoutlibCallback().getOrGenerateResourceId(
-                    ResourceReference.attr(namespace, name));
+                    ResourceReference.attr(ResourceNamespace.RES_AUTO, name));
         }
 
         return 0;
@@ -182,11 +172,8 @@ public class BridgeXmlPullAttributes extends XmlPullAttributes implements Resolv
             Map<String, Integer> enumValues = null;
             if (BridgeConstants.NS_RESOURCES.equals(namespace)) {
                 enumValues = mFrameworkEnumValueSupplier.apply(attribute);
-            } else {
-                ResourceNamespace attrNamespace = ResourceNamespace.fromNamespaceUri(namespace);
-                if (attrNamespace != null) {
-                    enumValues = mProjectEnumValueSupplier.getEnumValues(attrNamespace, attribute);
-                }
+            } else if (BridgeConstants.NS_APP_RES_AUTO.equals(namespace)) {
+                enumValues = mProjectEnumValueSupplier.apply(attribute);
             }
 
             Integer enumValue = enumValues != null ? enumValues.get(value) : null;

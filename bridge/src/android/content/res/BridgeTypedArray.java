@@ -25,8 +25,6 @@ import com.android.ide.common.rendering.api.ResourceNamespace.Resolver;
 import com.android.ide.common.rendering.api.ResourceReference;
 import com.android.ide.common.rendering.api.ResourceValue;
 import com.android.ide.common.rendering.api.StyleResourceValue;
-import com.android.ide.common.rendering.api.TextResourceValue;
-import com.android.ide.common.resources.ValueXmlHelper;
 import com.android.internal.util.XmlUtils;
 import com.android.layoutlib.bridge.Bridge;
 import com.android.layoutlib.bridge.android.BridgeContext;
@@ -220,14 +218,8 @@ public final class BridgeTypedArray extends TypedArray {
      */
     @Override
     public String getString(int index) {
-        if (!hasValue(index)) {
-            return null;
-        }
-        // As unfortunate as it is, it's possible to use enums with all attribute formats,
-        // not just integers/enums. So, we need to search the enums always. In case
-        // enums are used, the returned value is an integer.
-        Integer v = resolveEnumAttribute(index);
-        return v == null ? mResourceData[index].getValue() : String.valueOf((int) v);
+        CharSequence text = getText(index);
+        return text == null ? null : text.toString();
     }
 
     /**
@@ -771,12 +763,14 @@ public final class BridgeTypedArray extends TypedArray {
     @Override
     public boolean getValue(int index, TypedValue outValue) {
         // TODO: more switch cases for other types.
-        outValue.type = getType(index);
+        CharSequence text = getText(index);
+        String s = text == null ? null : text.toString();
+        outValue.type = getType(s);
         switch (outValue.type) {
             case TYPE_NULL:
                 return false;
             case TYPE_STRING:
-                outValue.string = getString(index);
+                outValue.string = text;
                 return true;
             case TYPE_REFERENCE:
                 outValue.resourceId = mResourceId[index];
@@ -793,7 +787,6 @@ public final class BridgeTypedArray extends TypedArray {
                 return true;
             default:
                 // For back-compatibility, parse as float.
-                String s = getString(index);
                 return s != null &&
                         ResourceHelper.parseFloatAttribute(mNames[index], s, outValue, false);
         }

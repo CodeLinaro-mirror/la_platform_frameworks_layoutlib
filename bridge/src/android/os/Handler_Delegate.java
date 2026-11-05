@@ -26,6 +26,7 @@ import com.android.tools.layoutlib.annotations.NotNull;
 import android.util.TimeUtils;
 
 import static com.android.layoutlib.bridge.impl.RenderAction.getCurrentContext;
+import static com.android.layoutlib.bridge.impl.RenderAction.getCurrentOrCallingContext;
 
 /**
  * Delegate overriding selected methods of android.os.Handler
@@ -38,20 +39,13 @@ import static com.android.layoutlib.bridge.impl.RenderAction.getCurrentContext;
 public class Handler_Delegate {
     @LayoutlibDelegate
     /*package*/ static boolean sendMessageAtTime(Handler handler, Message msg, long uptimeMillis) {
-        // get the callback
-        IHandlerCallback callback = sCallbacks.get();
-        if (callback != null) {
-            callback.sendMessageAtTime(handler, msg, uptimeMillis);
-        } else {
-            if (msg.callback != null) {
-                BridgeContext context = getCurrentContext();
-                if (context == null) {
-                    return true;
-                }
-                context.getSessionInteractiveData()
-                        .getHandlerMessageQueue()
-                        .add(handler, uptimeMillis, msg.callback);
+        if (msg.callback != null) {
+            BridgeContext context = getCurrentOrCallingContext();
+            if (context == null) {
+                return true;
             }
+            context.getSessionInteractiveData().getHandlerMessageQueue().add(handler,
+                    uptimeMillis, msg.callback);
         }
         return true;
     }
@@ -68,7 +62,7 @@ public class Handler_Delegate {
     /*package*/ static boolean sendMessageAtFrontOfQueue(Handler handler, Message msg) {
         // We will also catch calls from the Choreographer that have no callback.
         if (msg.callback != null) {
-            BridgeContext context = getCurrentContext();
+            BridgeContext context = getCurrentOrCallingContext();
             if (context == null) {
                 return true;
             }
@@ -86,28 +80,18 @@ public class Handler_Delegate {
      *
      * @return if there are more callbacks to execute
      */
-    public static boolean executeCallbacks(long frameTimeNanos) {
+    public static boolean executeCallbacks(long uptimeNanos) {
         BridgeContext context = getCurrentContext();
         if (context == null) {
             return false;
         }
-        long frameTimeMs = frameTimeNanos / TimeUtils.NANOS_PER_MS;
+        long uptimeMs = uptimeNanos / TimeUtils.NANOS_PER_MS;
         HandlerMessageQueue queue = context.getSessionInteractiveData().getHandlerMessageQueue();
         Runnable r;
-        while ((r = queue.extractFirst(frameTimeMs)) != null) {
+        while ((r = queue.extractFirst(uptimeMs)) != null) {
             executeSafely(r);
         }
         return queue.isNotEmpty();
-    }
-
-    public interface IHandlerCallback {
-        void sendMessageAtTime(Handler handler, Message msg, long uptimeMillis);
-    }
-
-    private final static ThreadLocal<IHandlerCallback> sCallbacks = new ThreadLocal<>();
-
-    public static void setCallback(IHandlerCallback callback) {
-        sCallbacks.set(callback);
     }
 
     /**

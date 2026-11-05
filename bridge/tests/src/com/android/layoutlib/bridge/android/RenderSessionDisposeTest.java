@@ -71,10 +71,15 @@ public class RenderSessionDisposeTest extends RenderTestBase {
             Result renderResult = session.render(50000);
             assertTrue("Render failed: " + renderResult.getErrorMessage(),
                     renderResult.isSuccess());
+            session.executeCallbacks(16000000);
 
             ArrayList<View> views = WindowManagerGlobal.getInstance().getWindowViews();
             assertFalse("WindowManagerGlobal should contain views while session is active",
                     views.isEmpty());
+            List<View> lastValueViews =
+                    WindowManagerGlobal.getInstance().mWindowViewsListenerGroup.mLastValue;
+            assertFalse("mWindowViewsListenerGroup.mLastValue should contain views while active",
+                    lastValueViews.isEmpty());
         } finally {
             session.dispose();
         }
@@ -82,6 +87,10 @@ public class RenderSessionDisposeTest extends RenderTestBase {
         ArrayList<View> viewsAfterDispose = WindowManagerGlobal.getInstance().getWindowViews();
         assertTrue("WindowManagerGlobal should have cleared views after session dispose",
                 viewsAfterDispose.isEmpty());
+        List<View> lastValueAfterDispose =
+                WindowManagerGlobal.getInstance().mWindowViewsListenerGroup.mLastValue;
+        assertTrue("mWindowViewsListenerGroup.mLastValue should be empty after session dispose",
+                lastValueAfterDispose == null || lastValueAfterDispose.isEmpty());
     }
 
     @Test
@@ -155,6 +164,44 @@ public class RenderSessionDisposeTest extends RenderTestBase {
 
         assertFalse("WindowManagerGlobal should have removed window views listener after session dispose",
                 hasWindowViewsListeners());
+    }
+
+    @Test
+    public void testSessionDisposeCleansNopCanvas() throws Exception {
+        String layoutStr =
+                "<FrameLayout xmlns:android=\"http://schemas.android.com/apk/res/android\"\n" +
+                        "              android:layout_width=\"match_parent\"\n" +
+                        "              android:layout_height=\"match_parent\"/>";
+
+        LayoutPullParser parser = LayoutPullParser.createFromString(layoutStr);
+        LayoutlibBridgeClientCallback callback =
+                new LayoutlibBridgeClientCallback(getLogger(), mDefaultClassLoader,
+                        "com.android.layoutlib.test.myapplication");
+        SessionParams params = getSessionParamsBuilder()
+                .setParser(parser)
+                .setCallback(callback)
+                .build();
+
+        RenderSession session = sBridge.createSession(params);
+        Field sessionField = session.getClass().getDeclaredField("mSession");
+        sessionField.setAccessible(true);
+        RenderSessionImpl sessionImpl = (RenderSessionImpl) sessionField.get(session);
+
+        Field nopCanvasField = RenderSessionImpl.class.getDeclaredField("mNopCanvas");
+        nopCanvasField.setAccessible(true);
+        try {
+            session.setElapsedFrameTimeNanos(16000000);
+            Result renderResult = session.render(50000);
+            assertTrue("Render failed: " + renderResult.getErrorMessage(),
+                    renderResult.isSuccess());
+            assertNotNull("mNopCanvas should be initialized after handleAnimations()",
+                    nopCanvasField.get(sessionImpl));
+        } finally {
+            session.dispose();
+        }
+
+        assertNull("mNopCanvas should be null after session.dispose()",
+                nopCanvasField.get(sessionImpl));
     }
 
     @Test
